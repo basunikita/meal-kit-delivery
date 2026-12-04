@@ -70,8 +70,7 @@ activate the virtualenv:
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 ```
 
-**Step 2. Add the real data (when it's ready).** Copy the three real CSVs into
-`data/real/`, named exactly:
+**Step 2. Check the real data.** The three real tables live in `data/real/`:
 
 ```
 data/real/recipe.csv
@@ -79,8 +78,10 @@ data/real/food_item.csv
 data/real/contains.csv
 ```
 
+**For now these are stand-ins**, so everything can be generated and tested
+already. When the final files are ready, replace these three, delete
+`data/real/STAND-IN.txt`, and run Step 3 again.
 [`data/real/README.md`](data/real/README.md) lists the columns each file needs.
-Skip this step if they're not ready yet. See the note below.
 
 **Step 3. Run the generator.**
 
@@ -100,11 +101,9 @@ Writing to .../data/generated:
 
 That's it. Your CSVs are in `data/generated/`, ready to load into MySQL.
 
-**Without the real data (Step 2 skipped):** the script still makes 8 of the 11
-tables and prints `skipped: needs the real data` for `orders.csv`, `available.csv`
-and `excludes.csv`, because they point at real recipe and food item IDs. Add the
-real CSVs later and run Step 3 again to get all 11. The other 8 come out exactly
-the same, so nothing else changes.
+**If `data/real/` is empty**, the script still makes 8 of the 11 tables and prints
+`skipped: needs the real data` for `orders.csv`, `available.csv` and
+`excludes.csv`, because they point at real recipe and food item IDs.
 
 Good to know:
 

@@ -1,0 +1,62 @@
+itemID,name,portion_size,cost,calories,carbs,fats,protein,fiber,total_sugars
+F0001,"Basil, fresh",100,2.14,23,2.65,0.64,3.15,1.6,0.3
+F0002,"Beans, black turtle, mature seeds, canned",100,1.24,91,16.55,0.29,6.03,6.9,0.23
+F0003,"Beans, kidney, red, mature seeds, canned, drained solids",100,0.74,124,21.49,1.05,7.98,5.5,3.8
+F0004,"Beans, snap, green, raw",100,1.11,31,6.97,0.22,1.83,2.7,3.26
+F0005,"Beef, chuck for stew, separable lean and fat, all grades, raw",100,0.49,128,0.16,4.48,21.75,0,0
+F0006,"Beef, ground, 80% lean meat / 20% fat, raw",100,1.43,254,0,20,17.17,0,0
+F0007,"Beverages, water, tap, municipal",100,0.63,0,0,0,0,0,0
+F0008,"Bread, crumbs, dry, grated, plain",100,2.49,395,71.98,5.3,13.35,4.5,6.2
+F0009,"Broccoli, raw",100,0.75,34,6.64,0.37,2.82,2.6,1.7
+F0010,"Butter, salted",100,1.00,717,0.06,81.11,0.85,0,0.06
+F0011,"Cabbage, raw",100,0.54,25,5.8,0.1,1.28,2.5,3.2
+F0012,"Carrots, raw",100,2.19,41,9.58,0.24,0.93,2.8,4.74
+F0013,"Celery, raw",100,1.19,14,2.97,0.17,0.69,1.6,1.34
+F0014,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",100,1.67,403,3.37,33.31,22.87,0,0.48
+F0015,"Cheese, mozzarella, whole milk",100,2.02,299,2.4,22.14,22.17,0,0
+F0016,"Cheese, parmesan, grated",100,0.48,420,13.91,27.84,28.42,0,0.07
+F0017,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",100,1.37,120,0,2.62,22.5,0,0
+F0018,"Corn, sweet, yellow, raw",100,1.20,86,18.7,1.35,3.27,2,6.26
+F0019,"Cream, sour, cultured",100,1.90,198,4.63,19.35,2.44,0,3.41
+F0020,"Crustaceans, shrimp, raw",100,1.16,85,0,0.51,20.1,0,0
+F0021,"Egg, whole, raw, fresh",100,1.60,143,0.72,9.51,12.56,0,0.37
+F0022,"Fish, salmon, Atlantic, farmed, raw",100,1.89,208,0,13.42,20.42,0,0
+F0023,"Fish, tuna, light, canned in water, without salt, drained solids",100,1.88,116,0,0.82,25.51,0,0
+F0024,"Garlic, raw",100,1.67,149,33.06,0.5,6.36,2.1,1
+F0025,"Ham, sliced, regular (approximately 11% fat)",100,1.15,164,3.63,8.8,16.6,1.3,1
+F0026,Honey,100,2.22,304,82.4,0,0.3,0.2,82.12
+F0027,"Lemon juice, raw",100,1.22,22,6.9,0.24,0.35,0.3,2.52
+F0028,"Milk, whole, 3.25% milkfat, with added vitamin D",100,0.21,61,4.8,3.25,3.15,0,5.05
+F0029,"Mushrooms, white, raw",100,2.37,22,3.26,0.34,3.09,1,1.98
+F0030,"Noodles, egg, dry, enriched",100,1.35,384,71.27,4.44,14.16,3.3,1.88
+F0031,"Nuts, almonds",100,2.10,579,21.55,49.93,21.15,12.5,4.35
+F0032,"Nuts, pecans",100,1.38,691,13.86,71.97,9.17,9.6,3.97
+F0033,"Nuts, walnuts, english",100,1.66,654,13.71,65.21,15.23,6.7,2.61
+F0034,"Oil, canola",100,2.28,884,0,100,0,0,0
+F0035,"Oil, olive, salad or cooking",100,2.38,884,0,100,0,0,0
+F0036,"Onions, raw",100,1.56,40,9.34,0.1,1.1,1.7,4.24
+F0037,"Onions, spring or scallions (includes tops and bulb), raw",100,0.44,32,7.34,0.19,1.83,2.6,2.33
+F0038,"Parsley, fresh",100,1.04,36,6.33,0.79,2.97,3.3,0.85
+F0039,"Pasta, dry, enriched",100,1.06,371,74.67,1.51,13.04,3.2,2.67
+F0040,"Peanuts, all types, raw",100,0.27,567,16.13,49.24,25.8,8.5,4.72
+F0041,"Peas, green, raw",100,0.26,81,14.45,0.4,5.42,5.7,5.67
+F0042,"Peppers, sweet, green, raw",100,1.32,20,4.64,0.17,0.86,1.7,2.4
+F0043,"Pork, cured, bacon, unprepared",100,1.39,393,0,37.13,13.66,0,0.35
+F0044,"Pork, fresh, ground, raw",100,0.39,263,0,21.19,16.88,0,0
+F0045,"Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, raw",100,1.52,170,0,9.03,20.71,0,0
+F0046,"Potatoes, flesh and skin, raw",100,1.06,77,17.49,0.09,2.05,2.1,0.82
+F0047,"Rice, white, long-grain, regular, raw, enriched",100,1.45,365,79.95,0.66,7.13,1.3,0.12
+F0048,"Salt, table",100,0.81,0,0,0,0,0,0
+F0049,"Sausage, Italian, pork, mild, raw",100,1.10,290,2.97,24.26,13.9,0,1.19
+F0050,"Soup, chicken broth, ready-to-serve",100,1.74,6,0.44,0.21,0.64,0,0.43
+F0051,Soy sauce made from soy and wheat (shoyu),100,1.03,53,4.93,0.57,8.14,0.8,0.4
+F0052,"Spices, cumin seed",100,2.14,375,44.24,22.27,17.81,10.5,2.25
+F0053,"Spices, oregano, dried",100,0.42,265,68.92,4.28,9,42.5,4.09
+F0054,"Spices, paprika",100,1.93,282,53.99,12.89,14.14,34.9,10.34
+F0055,"Spices, pepper, black",100,0.65,251,63.95,3.26,10.39,25.3,0.64
+F0056,"Spinach, raw",100,2.41,23,3.63,0.39,2.86,2.2,0.42
+F0057,"Squash, summer, zucchini, includes skin, raw",100,1.92,17,3.11,0.32,1.21,1,2.5
+F0058,"Tofu, raw, firm, prepared with calcium sulfate",100,0.43,144,2.78,8.72,17.27,2.3,0
+F0059,"Tomato products, canned, sauce",100,2.23,24,5.31,0.3,1.2,1.5,3.56
+F0060,"Tomatoes, red, ripe, raw, year round average",100,0.18,18,3.89,0.2,0.88,1.2,2.63
+F0061,"Wheat flour, white, all-purpose, enriched, bleached",100,1.71,364,76.31,0.98,10.33,2.7,0.27

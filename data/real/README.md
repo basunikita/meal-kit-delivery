@@ -1,19 +1,18 @@
-# Real data (still to be added)
+# Real data
 
-This folder is for the three tables that come from our real datasets,
-USDA FoodData Central and RecipeNLG. They're being prepared separately and
-haven't been added yet.
+This folder holds the three tables that come from our real datasets, USDA
+FoodData Central and RecipeNLG.
 
-| File | Columns the data generator needs |
-|---|---|
-| `recipe.csv` | `recipeID` |
-| `food_item.csv` | `itemID`, `name` (the USDA food name, e.g. "Chicken, broilers or fryers, breast, raw") |
-| `contains.csv` | `recipeID`, `itemID` |
+**For now these are stand-ins** (see [`STAND-IN.txt`](STAND-IN.txt)), so the
+team can build and test everything before the final files are ready. To swap
+in the final files, replace the three CSVs, delete `STAND-IN.txt`, and run
+`python data_gen/generate_data.py` again.
 
-Each file needs a header row. Other columns (steps, nutrients, quantity,
-unit, ...) can be there too; the generator ignores them.
+| File | Columns | The data generator reads |
+|---|---|---|
+| `recipe.csv` | `recipeID`, `name`, `steps` | `recipeID` |
+| `food_item.csv` | `itemID`, `name`, `portion_size`, `cost`, `calories`, `carbs`, `fats`, `protein`, `fiber`, `total_sugars` | `itemID`, `name` (the USDA food name, e.g. "Chicken, broilers or fryers, breast, raw") |
+| `contains.csv` | `recipeID`, `itemID`, `quantity`, `unit` | `recipeID`, `itemID` |
 
-Until these files are here, `python data_gen/generate_data.py` makes 8 of
-the 11 generated tables and skips Orders, Available and Excludes, because
-those point at real recipe and food item IDs. Once the files are added, run
-it again to make all 11.
+Each file needs a header row. The final files can have other columns too; the
+generator only reads the ones listed above.

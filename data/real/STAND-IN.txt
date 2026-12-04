@@ -1,0 +1,16 @@
+The three CSVs in this folder are STAND-INS, not our final real data.
+
+They're here so the team can build and test the database (schema, loading,
+queries, the app) before the real Recipe, Food_Item and Contains files are
+ready. When the real files are ready:
+
+  1. Replace recipe.csv, food_item.csv and contains.csv with the real ones.
+  2. Delete this file (STAND-IN.txt).
+  3. Run: python data_gen/generate_data.py
+
+What the stand-ins are:
+  - food_item.csv: 61 foods from USDA FoodData Central (SR Legacy), with their
+    real names and nutrients per 100 g. portion_size is 100. cost is random.
+  - recipe.csv: 1,500 recipes from RecipeNLG, with their real titles and steps.
+  - contains.csv: which of those 61 foods each recipe uses, matched from the
+    recipe's ingredient names. quantity/unit are placeholders: 1 portion each.

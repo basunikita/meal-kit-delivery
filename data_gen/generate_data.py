@@ -137,7 +137,7 @@ FOOD_GROUPS = {
         r"salami|pepperoni|bologna|frankfurters?|hot dogs?|meat|meats|broilers|poultry|lard|"
         r"pastrami|liver|rabbit|goat|quail|pheasant|elk|gelatin|chorizo|prosciutto|meatballs?|"
         r"jerky|bratwurst|kielbasa|animal fat|game|ostrich|emu|buffalo|boar|deer|moose|caribou|squab|"
-        r"frog legs|turtle",
+        r"frog legs",
         r"meatless|vegetarian|imitation|vegan|plant-based|meat substitute|veggie",
     ),
     "fish": (
@@ -651,6 +651,9 @@ def main():
         recipes, foods, contains = real_data
         print(f"  {len(recipes):,} recipes, {len(foods):,} food items, "
               f"{sum(len(v) for v in contains.values()):,} contains rows")
+        if (args.recipes.parent / "STAND-IN.txt").exists():
+            print("  NOTE: these are the STAND-IN real data files, not the final ones.\n"
+                  "  See data/real/STAND-IN.txt for how to swap in the real files.")
     else:
         recipes = foods = contains = None
         print("  Real Recipe / Food_Item / Contains not found, so Orders, Available and\n"
