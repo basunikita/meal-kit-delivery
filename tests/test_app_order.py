@@ -22,10 +22,25 @@ def test_place_order_success(make_client):
         client.post(
             "/order",
             data={"user_id": "U1", "recipe_id": "R9", "delivery_date": "2026-12-10"},
+            follow_redirects=True,
         )
     )
     assert db.calls[-1][0] == "insert" and db.calls[-1][2]["order_id"] == "O000000000001"
     assert "Order placed" in page and "/?q=2&amp;user_id=U1&amp;run=1" in page
+
+
+def test_refresh_after_order_does_not_place_it_again(make_client):
+    db = FakeDatabase()
+    client = make_client(db, {"insert_order": INSERT_SQL})
+    response = client.post(
+        "/order",
+        data={"user_id": "U1", "recipe_id": "R9", "delivery_date": "2026-12-10"},
+    )
+    assert response.status_code == 303 and response.headers["Location"].endswith("/order")
+    assert "Order placed" in page_text(client.get("/order"))
+    # A refresh repeats the GET, not the POST: no second insert, message shown once.
+    assert "Order placed" not in page_text(client.get("/order"))
+    assert [call[0] for call in db.calls] == ["insert"]
 
 
 def test_order_rejects_today_and_keeps_values(make_client):

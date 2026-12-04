@@ -1,13 +1,14 @@
 """The Meal-Kit Delivery web app. Run it with: python app.py"""
 
 import os
+import secrets
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Callable
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, url_for
+from flask import Flask, redirect, render_template, request, session, url_for
 
 from db import Database, DatabaseError, DbSettings, MySqlDatabase
 from query_catalog import (
@@ -89,6 +90,8 @@ def create_app(
     app_name = os.environ.get("APP_NAME", "Meal-Kit Delivery")
 
     app = Flask(__name__)
+    # Signs the session cookie that carries "Order placed" across the redirect.
+    app.secret_key = secrets.token_hex(16)
     app.jinja_env.filters["cell"] = format_cell
 
     def load_slots() -> tuple[dict[str, str], str | None]:
@@ -203,7 +206,7 @@ def create_app(
             "sql_file_error": sql_file_error,
             "values": values,
             "errors": [],
-            "placed": None,
+            "placed": session.pop("placed", None) if request.method == "GET" else None,
             "expected_params": INSERT_ORDER_PARAMS,
             "earliest_delivery": (today() + timedelta(days=1)).isoformat(),
             "lookups": {
@@ -222,8 +225,9 @@ def create_app(
                     errors = [str(err)]
                 else:
                     if added:
-                        context["placed"] = params
-                        context["values"] = {}
+                        # Redirect so a browser refresh repeats the GET, not the INSERT.
+                        session["placed"] = {k: format_cell(v) for k, v in params.items()}
+                        return redirect(url_for("order"), code=303)
                     else:
                         errors = [
                             "The INSERT ran but added no rows. "
