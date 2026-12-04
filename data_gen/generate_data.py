@@ -11,8 +11,16 @@ It writes one CSV per generated table to data/generated/. The random seed
 is fixed, so everyone who runs it gets exactly the same data.
 
 Three of the tables point at the real data: Orders and Available store
-recipeIDs, and Excludes stores itemIDs picked by food name. Those three are
-only made when the real Recipe, Food_Item and Contains CSVs are in data/real/.
+recipeIDs, and Excludes stores itemIDs. Those three are only made when the
+real Recipe, Food_Item and Contains CSVs are there: data/final/ (the full real
+data, not in git) if it exists, else data/real/ (small stand-ins, in git).
+
+Two optional files next to them change how the three are made:
+  menu.csv      recipeIDs that may go on the menu. Available, and so Orders,
+                use only these (the recipes whose nutrition data is complete).
+                Without it every recipe can be on the menu.
+  excludes.csv  restrictionID,itemID rows (IDs DR01-DR08 as in RESTRICTIONS),
+                used as Excludes instead of the keyword rules below.
 Without them the script still makes the other 8 tables and skips those 3.
 Add the real CSVs later and run it again: the 8 tables come out the same,
 and the 3 missing ones are added.
@@ -27,6 +35,7 @@ import csv
 import random
 import re
 import sys
+from array import array
 from bisect import bisect
 from collections import Counter, defaultdict
 from datetime import date, timedelta
@@ -229,8 +238,12 @@ def find_column(header, candidates, path):
     sys.exit(f"{path}: no column named any of {candidates}. Columns are {header}.")
 
 
-def read_real_data(recipe_path, food_path, contains_path):
-    """Return (recipes, foods, contains), or None if any of the three files is missing."""
+def read_real_data(recipe_path, food_path, contains_path, menu_path=None, excludes_path=None):
+    """Return (recipes, foods, contains, excludes), or None if any of the three files is missing.
+
+    recipes are the recipes that may go on the menu: those in menu.csv when it exists, else all.
+    contains is kept only for those recipes (the full data has ~17M rows). excludes is a list of
+    (restrictionID, itemID) from excludes.csv, or None to use the keyword rules."""
     missing = [p for p in (recipe_path, food_path, contains_path) if not p.exists()]
     if missing:
         for p in missing:
@@ -241,6 +254,18 @@ def read_real_data(recipe_path, food_path, contains_path):
     rid = find_column(header, ["recipeid", "recipe_id", "id"], recipe_path)
     recipes = [row[rid] for row in reader if row]
     f.close()
+    if menu_path and menu_path.exists():
+        all_recipes = set(recipes)
+        f, reader, header = open_csv(menu_path)
+        mid = find_column(header, ["recipeid", "recipe_id", "id"], menu_path)
+        recipes = [row[mid] for row in reader if row]
+        f.close()
+        unknown = [r for r in recipes if r not in all_recipes]
+        if unknown:
+            sys.exit(f"{menu_path}: {len(unknown)} recipeIDs are not in {recipe_path}, e.g. {unknown[:3]}")
+        print(f"  menu: {len(recipes):,} of {len(all_recipes):,} recipes ({menu_path.name})")
+        del all_recipes
+    on_menu = set(recipes)
 
     f, reader, header = open_csv(food_path)
     iid = find_column(header, ["itemid", "item_id", "id"], food_path)
@@ -253,13 +278,26 @@ def read_real_data(recipe_path, food_path, contains_path):
     ciid = find_column(header, ["itemid", "item_id"], contains_path)
     contains = defaultdict(set)
     for row in reader:
-        if row:
+        if row and row[crid] in on_menu:
             contains[row[crid]].add(row[ciid])
     f.close()
 
+    excludes = None
+    if excludes_path and excludes_path.exists():
+        f, reader, header = open_csv(excludes_path)
+        xr = find_column(header, ["restrictionid", "restriction_id"], excludes_path)
+        xi = find_column(header, ["itemid", "item_id"], excludes_path)
+        excludes = [(row[xr], row[xi]) for row in reader if row]
+        f.close()
+        known = {r[0] for r in RESTRICTIONS}
+        bad = [x for x in excludes if x[0] not in known or x[1] not in foods]
+        if bad:
+            sys.exit(f"{excludes_path}: {len(bad)} rows name an unknown restriction or food, e.g. {bad[:3]}")
+        print(f"  excludes: {len(excludes):,} rows ({excludes_path.name})")
+
     if not recipes or not foods:
         sys.exit("The real Recipe or Food_Item file has no rows.")
-    return recipes, foods, contains
+    return recipes, foods, contains, excludes
 
 
 # ---------------------------------------------------------------------------
@@ -287,7 +325,7 @@ def random_date(rng, a, b):
 # ---------------------------------------------------------------------------
 
 class Generator:
-    def __init__(self, args, recipes, foods, contains):
+    def __init__(self, args, recipes, foods, contains, excludes=None):
         self.seed = args.seed
         self.fake = Faker("en_US")
         self.today = args.today
@@ -298,6 +336,7 @@ class Generator:
         self.recipes = recipes
         self.foods = foods
         self.contains = contains
+        self.real_excludes = excludes
         self.plans = {p[0]: p for p in PLANS}
         self.has_real = recipes is not None
         self.users_without_menu = 0
@@ -333,6 +372,12 @@ class Generator:
         self.restriction_rows = [(rid, name) for rid, name, _ in RESTRICTIONS]
 
     def make_excludes(self):
+        if self.real_excludes is not None:          # excludes.csv from the real-data pipeline
+            self.exclude_rows = sorted(set(self.real_excludes))
+            self.excluded = {rid: set() for rid, _, _ in RESTRICTIONS}
+            for rid, iid in self.exclude_rows:
+                self.excluded[rid].add(iid)
+            return
         compiled = compile_groups()
         groups_of_item = {iid: food_groups_of(name, compiled) for iid, name in self.foods.items()}
         self.excluded = {}
@@ -422,7 +467,7 @@ class Generator:
             for rid in key[1]:
                 banned |= self.excluded[rid]
             allowed = [r for r in self.available_at[center] if not (self.contains.get(r, set()) & banned)]
-            cum, total = [], 0.0
+            cum, total = array("d"), 0.0     # an array, not a list: menus can hold ~400K recipes each
             for r in allowed:
                 total += self.popularity[r]
                 cum.append(total)
@@ -575,11 +620,17 @@ class Generator:
         if not self.has_real:
             return
         per_month = Counter()
+        on_menu_at = {c: set(rs) for c, rs in self.available_at.items()}
+        banned = {}
         for oid, ordered, delivered, uid, recipe, emp in self.order_rows:
             center = self.user_center[uid]
             assert delivered > ordered and ordered <= self.today
             assert emp == "" or emps[emp] == center, "packed at the wrong center"
-            assert recipe in self.menus[(center, self.user_restrictions[uid])][0]
+            restr = self.user_restrictions[uid]
+            if restr not in banned:
+                banned[restr] = set().union(*(self.excluded[r] for r in restr))
+            assert recipe in on_menu_at[center], "recipe not available at the user's center"
+            assert not (self.contains.get(recipe, set()) & banned[restr]), "recipe breaks a restriction"
             per_month[(uid, ordered.replace(day=1))] += 1
         biggest = max(p[2] for p in PLANS)
         assert all(v <= biggest for v in per_month.values())
@@ -628,10 +679,15 @@ def write_tables(gen, out_dir):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    real = ROOT / "data" / "real"
+    final = ROOT / "data" / "final"
+    real = final if (final / "recipe.csv").exists() else ROOT / "data" / "real"
     p.add_argument("--recipes", type=Path, default=real / "recipe.csv", help="real Recipe CSV")
     p.add_argument("--food-items", type=Path, default=real / "food_item.csv", help="real Food_Item CSV")
     p.add_argument("--contains", type=Path, default=real / "contains.csv", help="real Contains CSV")
+    p.add_argument("--menu", type=Path, default=real / "menu.csv",
+                   help="recipeIDs allowed on the menu (optional; default: every recipe)")
+    p.add_argument("--excludes", type=Path, default=real / "excludes.csv",
+                   help="Excludes rows to use (optional; default: keyword rules on food names)")
     p.add_argument("--out", type=Path, default=ROOT / "data" / "generated", help="output folder")
     p.add_argument("--users", type=int, default=6000, help="number of users (default 6000)")
     p.add_argument("--today", type=date.fromisoformat, default=date(2026, 12, 3),
@@ -645,23 +701,23 @@ def main():
     p.add_argument("--seed", type=int, default=53001, help="random seed (default 53001)")
     args = p.parse_args()
 
-    print("Reading real data...")
-    real_data = read_real_data(args.recipes, args.food_items, args.contains)
+    print(f"Reading real data from {args.recipes.parent}...")
+    real_data = read_real_data(args.recipes, args.food_items, args.contains, args.menu, args.excludes)
     if real_data:
-        recipes, foods, contains = real_data
-        print(f"  {len(recipes):,} recipes, {len(foods):,} food items, "
-              f"{sum(len(v) for v in contains.values()):,} contains rows")
+        recipes, foods, contains, excludes = real_data
+        print(f"  {len(recipes):,} menu recipes, {len(foods):,} food items, "
+              f"{sum(len(v) for v in contains.values()):,} contains rows for the menu recipes")
         if (args.recipes.parent / "STAND-IN.txt").exists():
             print("  NOTE: these are the STAND-IN real data files, not the final ones.\n"
                   "  See data/real/STAND-IN.txt for how to swap in the real files.")
     else:
-        recipes = foods = contains = None
+        recipes = foods = contains = excludes = None
         print("  Real Recipe / Food_Item / Contains not found, so Orders, Available and\n"
               "  Excludes will be skipped. Put the real CSVs in data/real/ (or pass\n"
               "  --recipes / --food-items / --contains) and run this again to add them.")
 
     print("Generating...")
-    gen = Generator(args, recipes, foods, contains)
+    gen = Generator(args, recipes, foods, contains, excludes)
     gen.run()
     gen.check()
     if gen.users_without_menu:

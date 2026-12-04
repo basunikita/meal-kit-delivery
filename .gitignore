@@ -6,3 +6,4 @@ __pycache__/
 .superpowers/
 data/raw/
 data/generated/
+data/final/
