@@ -1,0 +1,55 @@
+"""Reads the team-written sql/queries.sql and splits it into named slots.
+
+A slot starts at a line like ``-- name: q3`` and runs to the next such line.
+"""
+
+import re
+from pathlib import Path
+
+SLOT_HEADER = re.compile(r"^--\s*name:\s*(\w+)\s*$")
+PLACEHOLDER = re.compile(r"%\((\w+)\)s")
+
+
+class SqlFileError(Exception):
+    pass
+
+
+def _has_statement(block: str) -> bool:
+    return any(
+        line.strip() and not line.strip().startswith("--")
+        for line in block.splitlines()
+    )
+
+
+def parse_slots(text: str) -> dict[str, str]:
+    slots: dict[str, list[str]] = {}
+    current = None
+    for line in text.splitlines():
+        header = SLOT_HEADER.match(line.strip())
+        if header:
+            current = header.group(1)
+            if current in slots:
+                raise SqlFileError(
+                    f"Slot {current} appears more than once in sql/queries.sql"
+                )
+            slots[current] = []
+        elif current is not None:
+            slots[current].append(line)
+
+    parsed = {}
+    for name, lines in slots.items():
+        block = "\n".join(lines).strip()
+        parsed[name] = block if _has_statement(block) else ""
+    return parsed
+
+
+def read_slots(path: Path) -> dict[str, str]:
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise SqlFileError(f"{path} was not found") from None
+    return parse_slots(text)
+
+
+def placeholders(sql: str) -> set[str]:
+    return set(PLACEHOLDER.findall(sql))
