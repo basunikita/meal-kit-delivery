@@ -14,10 +14,12 @@ class FakeDatabase:
         status=ConnectionStatus(True, "Connected to mealkit on 127.0.0.1:3306"),
         result=QueryResult([], [], False, 0.0),
         error=None,
+        insert_rows=1,
     ):
         self._status = status
         self.result = result
         self.error = error
+        self.insert_rows = insert_rows
         self.calls = []
 
     def status(self):
@@ -33,7 +35,7 @@ class FakeDatabase:
         self.calls.append(("insert", sql, params, None))
         if self.error:
             raise self.error
-        return 1
+        return self.insert_rows
 
 
 @pytest.fixture

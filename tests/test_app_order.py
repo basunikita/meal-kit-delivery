@@ -72,6 +72,18 @@ def test_order_malformed_placeholder_is_explained(make_client):
     assert db.calls == []
 
 
+def test_insert_that_adds_no_rows_is_not_a_success(make_client):
+    db = FakeDatabase(insert_rows=0)
+    page = page_text(
+        make_client(db, {"insert_order": INSERT_SQL}).post(
+            "/order",
+            data={"user_id": "nobody", "recipe_id": "R9", "delivery_date": "2026-12-10"},
+        )
+    )
+    assert "Order placed" not in page and "added no rows" in page
+    assert 'value="nobody"' in page
+
+
 def test_order_slot_empty(make_client):
     page = page_text(make_client(FakeDatabase(), {}).get("/order"))
     assert "Not written yet" in page and "%(delivery_date)s" in page

@@ -215,11 +215,18 @@ def create_app(
                 errors = [problem] if problem else []
             if not errors:
                 try:
-                    db.insert(sql, params)
-                    context["placed"] = params
-                    context["values"] = {}
+                    added = db.insert(sql, params)
                 except DatabaseError as err:
                     errors = [str(err)]
+                else:
+                    if added:
+                        context["placed"] = params
+                        context["values"] = {}
+                    else:
+                        errors = [
+                            "The INSERT ran but added no rows. "
+                            "Check that the user and recipe IDs exist."
+                        ]
             context["errors"] = errors
         return render("order.html", **context)
 
