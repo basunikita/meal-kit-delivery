@@ -61,16 +61,23 @@ Then open `.env` and fill in your own MySQL details:
 ## Generating the data
 
 Recipe, Food_Item and Contains come from our real datasets (USDA FoodData Central
-and RecipeNLG). Put those three CSVs in `data/real/` as `recipe.csv`,
-`food_item.csv` and `contains.csv` (each with a header row), then run:
+and RecipeNLG) and **haven't been added yet**. Everything else is generated:
 
 ```bash
 python data_gen/generate_data.py
 ```
 
-It writes the other 11 tables to `data/generated/`, one CSV each, in about 10
-seconds. The seed is fixed, so everyone gets the same data. `data/generated/` is
-ignored by git, so run the script instead of committing its output.
+It writes 11 tables to `data/generated/`, one CSV each, in about 10 seconds. The
+seed is fixed, so everyone gets the same data. `data/generated/` is ignored by
+git, so run the script instead of committing its output.
+
+Three of those tables point at the real data, so the script only makes them once
+the real CSVs are in `data/real/` (see [`data/real/README.md`](data/real/README.md)):
+
+- **Without the real CSVs**: it makes 8 tables and skips `orders.csv`,
+  `available.csv` and `excludes.csv`.
+- **With them**: it makes all 11. The 8 come out exactly the same as before, so
+  adding the real data later doesn't change users, subscriptions or payments.
 
 | File | Rows (approx.) | Notes |
 |---|---|---|
@@ -80,11 +87,13 @@ ignored by git, so run the script instead of committing its output.
 | `users.csv` | 6,000 | About 20% in Illinois; served by the center for their state |
 | `dietary_restriction.csv` | 8 | Vegetarian, Vegan, Pescatarian, Gluten-, Dairy-, Nut-, Shellfish-, Egg-Free |
 | `user_restriction.csv` | ~2,300 | Most users have none |
-| `excludes.csv` | depends on Food_Item | Keyword rules on food names, e.g. "beef" is excluded for Vegetarian |
-| `available.csv` | ~70% of recipes × centers | Every recipe is on at least one center's menu |
+| `excludes.csv` * | depends on Food_Item | Keyword rules on food names, e.g. "beef" is excluded for Vegetarian |
+| `available.csv` * | ~70% of recipes × centers | Every recipe is on at least one center's menu |
 | `subscription.csv` | ~8,500 | One plan at a time; switching plans ends the old subscription |
 | `payment.csv` | ~55,000 | Monthly, amount = the plan's fee |
-| `orders.csv` | **~560,000** | Our 500K+ table |
+| `orders.csv` * | **~580,000** | Our 500K+ table |
+
+\* Needs the real Recipe, Food_Item and Contains CSVs.
 
 How the generated data fits together:
 

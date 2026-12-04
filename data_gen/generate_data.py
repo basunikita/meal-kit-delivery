@@ -7,10 +7,15 @@ Food_Item and Contains. This script generates every other table:
     Distribution_Center, Employee, Plan, Users, Dietary_Restriction,
     User_Restriction, Excludes, Available, Subscription, Payment, Orders
 
-It reads the real Recipe, Food_Item and Contains CSVs (so generated orders
-point at real recipes and respect real ingredients) and writes one CSV per
-generated table to data/generated/. The random seed is fixed, so everyone
-who runs it gets exactly the same data.
+It writes one CSV per generated table to data/generated/. The random seed
+is fixed, so everyone who runs it gets exactly the same data.
+
+Three of the tables point at the real data: Orders and Available store
+recipeIDs, and Excludes stores itemIDs picked by food name. Those three are
+only made when the real Recipe, Food_Item and Contains CSVs are in data/real/.
+Without them the script still makes the other 8 tables and skips those 3.
+Add the real CSVs later and run it again: the 8 tables come out the same,
+and the 3 missing ones are added.
 
     python data_gen/generate_data.py
 
@@ -225,13 +230,12 @@ def find_column(header, candidates, path):
 
 
 def read_real_data(recipe_path, food_path, contains_path):
-    for p in (recipe_path, food_path, contains_path):
-        if not p.exists():
-            sys.exit(
-                f"Missing {p}.\nThis script needs the real Recipe, Food_Item and Contains CSVs "
-                "(from the team's data cleaning). Put them in data/real/ or pass "
-                "--recipes / --food-items / --contains."
-            )
+    """Return (recipes, foods, contains), or None if any of the three files is missing."""
+    missing = [p for p in (recipe_path, food_path, contains_path) if not p.exists()]
+    if missing:
+        for p in missing:
+            print(f"  missing {p}")
+        return None
 
     f, reader, header = open_csv(recipe_path)
     rid = find_column(header, ["recipeid", "recipe_id", "id"], recipe_path)
@@ -284,9 +288,8 @@ def random_date(rng, a, b):
 
 class Generator:
     def __init__(self, args, recipes, foods, contains):
-        self.rng = random.Random(args.seed)
+        self.seed = args.seed
         self.fake = Faker("en_US")
-        self.fake.seed_instance(args.seed)
         self.today = args.today
         self.start = args.start
         self.n_users = args.users
@@ -296,6 +299,14 @@ class Generator:
         self.foods = foods
         self.contains = contains
         self.plans = {p[0]: p for p in PLANS}
+        self.has_real = recipes is not None
+        self.users_without_menu = 0
+
+    def stream(self, step):
+        """Give each step its own random stream, so the tables that don't need the
+        real data come out the same whether or not the real data is there."""
+        self.rng = random.Random(f"{self.seed}:{step}")
+        self.fake.seed_instance(f"{self.seed}:{step}")
 
     # -- simple tables ------------------------------------------------------
 
@@ -304,6 +315,7 @@ class Generator:
         self.center_for_state = {s: cid for cid, _, _, states in CENTERS for s in states}
 
     def make_employees(self):
+        self.stream("employees")
         self.employee_rows = []
         self.employees_at = defaultdict(list)
         n = 0
@@ -333,6 +345,7 @@ class Generator:
 
     def make_available(self):
         """Each recipe is on the menu at a random ~70% of centers (at least one)."""
+        self.stream("available")
         self.available_at = defaultdict(list)
         self.available_rows = []
         center_ids = [c[0] for c in CENTERS]
@@ -347,6 +360,7 @@ class Generator:
     # -- users and their restrictions --------------------------------------
 
     def make_users(self):
+        self.stream("users")
         states = list(STATE_WEIGHTS)
         cum = []
         total = 0
@@ -393,6 +407,7 @@ class Generator:
 
     def build_menus(self):
         """Allowed recipes per (center, restriction set), with popularity weights."""
+        self.stream("menus")
         order = list(self.recipes)
         self.rng.shuffle(order)
         # A few recipes are hits, most are ordered now and then.
@@ -417,6 +432,7 @@ class Generator:
 
     def make_subscriptions(self):
         """Each user has one plan at a time; switching plans ends the old subscription."""
+        self.stream("subscriptions")
         months = list(month_starts(self.start, self.today - timedelta(days=7)))
         month_weights = [1 + 0.08 * i for i in range(len(months))]   # the business is growing
         plan_ids = [p[0] for p in PLANS]
@@ -453,6 +469,7 @@ class Generator:
 
         About 7% of active subscribers haven't paid for the current month yet.
         """
+        self.stream("payments")
         current_month = self.today.replace(day=1)
         payments = []
         for sid, uid, plan, start, end, status in self.subs:
@@ -483,9 +500,9 @@ class Generator:
     def make_orders(self):
         """Each month a user orders up to their plan's meal limit, from recipes that are
         available at their center and fit their dietary restrictions."""
+        self.stream("orders")
         rng = self.rng
         orders = []
-        self.users_without_menu = 0
         user_taste = {}
         for sid, uid, plan, start, end, status in self.subs:
             center = self.user_center[uid]
@@ -525,13 +542,14 @@ class Generator:
         self.make_employees()
         self.make_plans()
         self.make_restrictions()
-        self.make_excludes()
-        self.make_available()
         self.make_users()
-        self.build_menus()
         self.make_subscriptions()
         self.make_payments()
-        self.make_orders()
+        if self.has_real:        # these three point at the real Recipe / Food_Item data
+            self.make_excludes()
+            self.make_available()
+            self.build_menus()
+            self.make_orders()
 
     # -- checks -----------------------------------------------------------
 
@@ -554,6 +572,8 @@ class Generator:
         for pid, amount, billed, sid in self.payment_rows:
             assert sid in sub_ids and billed <= self.today and float(amount) > 0
 
+        if not self.has_real:
+            return
         per_month = Counter()
         for oid, ordered, delivered, uid, recipe, emp in self.order_rows:
             center = self.user_center[uid]
@@ -576,21 +596,29 @@ TABLES = [
     ("users", ["userID", "name", "email", "street", "city", "state", "zip", "centerID"], "user_rows"),
     ("dietary_restriction", ["restrictionID", "name"], "restriction_rows"),
     ("user_restriction", ["userID", "restrictionID"], "user_restriction_rows"),
-    ("excludes", ["restrictionID", "itemID"], "exclude_rows"),
-    ("available", ["recipeID", "centerID"], "available_rows"),
+    ("excludes", ["restrictionID", "itemID"], "exclude_rows"),           # needs real data
+    ("available", ["recipeID", "centerID"], "available_rows"),           # needs real data
     ("subscription", ["subscriptionID", "start_date", "end_date", "status", "userID", "planID"],
      "subscription_rows"),
     ("payment", ["paymentID", "amount", "billing_date", "subscriptionID"], "payment_rows"),
     ("orders", ["orderID", "date_ordered", "delivery_date", "userID", "recipeID", "employeeID"],
-     "order_rows"),
+     "order_rows"),                                                       # needs real data
 ]
+NEEDS_REAL = {"excludes", "available", "orders"}
 
 
 def write_tables(gen, out_dir):
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, columns, attr in TABLES:
+        path = out_dir / f"{name}.csv"
+        if name in NEEDS_REAL and not gen.has_real:
+            # Remove output from an earlier run so it can't be loaded by mistake.
+            stale = " (removed the old file)" if path.exists() else ""
+            path.unlink(missing_ok=True)
+            print(f"  {name + '.csv':26}   skipped: needs the real data{stale}")
+            continue
         rows = getattr(gen, attr)
-        with open(out_dir / f"{name}.csv", "w", newline="", encoding="utf-8") as f:
+        with open(path, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f, lineterminator="\n")
             w.writerow(columns)
             for row in rows:
@@ -618,9 +646,16 @@ def main():
     args = p.parse_args()
 
     print("Reading real data...")
-    recipes, foods, contains = read_real_data(args.recipes, args.food_items, args.contains)
-    print(f"  {len(recipes):,} recipes, {len(foods):,} food items, "
-          f"{sum(len(v) for v in contains.values()):,} contains rows")
+    real_data = read_real_data(args.recipes, args.food_items, args.contains)
+    if real_data:
+        recipes, foods, contains = real_data
+        print(f"  {len(recipes):,} recipes, {len(foods):,} food items, "
+              f"{sum(len(v) for v in contains.values()):,} contains rows")
+    else:
+        recipes = foods = contains = None
+        print("  Real Recipe / Food_Item / Contains not found, so Orders, Available and\n"
+              "  Excludes will be skipped. Put the real CSVs in data/real/ (or pass\n"
+              "  --recipes / --food-items / --contains) and run this again to add them.")
 
     print("Generating...")
     gen = Generator(args, recipes, foods, contains)
