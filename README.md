@@ -16,7 +16,9 @@ The syllabus rule on generative AI:
 > - Design your user interface (web-based or desktop based)
 
 The web app (the pages, the forms, and the Python that runs the team's queries and
-shows their results) was built with AI assistance.
+shows their results) was built with AI assistance. So was the data-generation
+script, `data_gen/generate_data.py`, which makes the random data for the tables our
+real datasets don't cover.
 
 ## What you need
 
@@ -55,6 +57,52 @@ Then open `.env` and fill in your own MySQL details:
 | `APP_NAME` | The name shown at the top of every page |
 
 `.env` is ignored by git, so your password never ends up on GitHub.
+
+## Generating the data
+
+Recipe, Food_Item and Contains come from our real datasets (USDA FoodData Central
+and RecipeNLG). Put those three CSVs in `data/real/` as `recipe.csv`,
+`food_item.csv` and `contains.csv` (each with a header row), then run:
+
+```bash
+python data_gen/generate_data.py
+```
+
+It writes the other 11 tables to `data/generated/`, one CSV each, in about 10
+seconds. The seed is fixed, so everyone gets the same data. `data/generated/` is
+ignored by git, so run the script instead of committing its output.
+
+| File | Rows (approx.) | Notes |
+|---|---|---|
+| `distribution_center.csv` | 8 | One in Illinois (Chicago) |
+| `employee.csv` | ~150 | 14–24 per center |
+| `plan.csv` | 4 | Solo, Couple, Family, Family Plus (8–30 meals a month) |
+| `users.csv` | 6,000 | About 20% in Illinois; served by the center for their state |
+| `dietary_restriction.csv` | 8 | Vegetarian, Vegan, Pescatarian, Gluten-, Dairy-, Nut-, Shellfish-, Egg-Free |
+| `user_restriction.csv` | ~2,300 | Most users have none |
+| `excludes.csv` | depends on Food_Item | Keyword rules on food names, e.g. "beef" is excluded for Vegetarian |
+| `available.csv` | ~70% of recipes × centers | Every recipe is on at least one center's menu |
+| `subscription.csv` | ~8,500 | One plan at a time; switching plans ends the old subscription |
+| `payment.csv` | ~55,000 | Monthly, amount = the plan's fee |
+| `orders.csv` | **~560,000** | Our 500K+ table |
+
+How the generated data fits together:
+
+- Data runs from 2024-12-01 to "today", 2026-12-03 (change it with `--today`).
+- Orders only use recipes that are on the user's center's menu and contain no food
+  their restrictions exclude. Each month a user orders at most their plan's meal
+  limit, and the order is packed by an employee at their center.
+- `delivery_date` is 2–5 days after `date_ordered`.
+- Orders from the last 2 days have no `employeeID` yet (not packed), so that column
+  needs to allow NULL. Use `--unpacked-days 0` if every order should have one.
+- Empty cells mean NULL: `employeeID` for unpacked orders and `end_date` for
+  active subscriptions. For a paused subscription, `end_date` is the day it was paused.
+- About 7% of active subscribers haven't paid for the current month yet.
+- IDs are strings: `U00001`, `E0001`, `DC01`, `P01`, `DR01`, `S000001`,
+  `PM0000001`, `O000000000001`. Recipe and food item IDs come from the real files.
+
+Run `python data_gen/generate_data.py --help` for all the options (number of
+users, dates, seed).
 
 ## Run it
 
