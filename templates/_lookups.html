@@ -1,0 +1,27 @@
+{% macro find_by_name(box, endpoint) %}
+  {% if box %}
+    <form method="get" action="{{ url_for(endpoint) }}" class="find-form">
+      {% for name, value in box.hidden.items() %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+      {% endfor %}
+      <label class="field">
+        <span>{{ box.label }}</span>
+        <input type="search" name="{{ box.field }}" value="{{ box.term }}">
+      </label>
+      <button type="submit" class="secondary">Find</button>
+    </form>
+    {% if box.error %}
+      <div class="message message-error">{{ box.error }}</div>
+    {% elif box.matches is not none %}
+      {% if box.matches %}
+        <ul class="matches">
+          {% for match in box.matches %}
+            <li><a href="{{ match.url }}">{{ match.label }}</a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="hint">No matches.</p>
+      {% endif %}
+    {% endif %}
+  {% endif %}
+{% endmacro %}

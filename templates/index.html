@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_lookups.html" import find_by_name %}
 {% block content %}
 <section class="welcome">
   <p>
@@ -61,6 +62,12 @@
               </select>
             {% elif kind == 'month' %}
               <input type="month" name="month" value="{{ values.month }}">
+            {% elif kind == 'plan_name' and plan_options is not none %}
+              <select name="plan_name">
+                {% for plan in plan_options %}
+                  <option value="{{ plan }}" {{ 'selected' if values.plan_name == plan }}>{{ plan }}</option>
+                {% endfor %}
+              </select>
             {% else %}
               <input type="text" name="{{ kind }}" value="{{ values[kind] }}">
             {% endif %}
@@ -70,6 +77,10 @@
           <button type="submit" name="run" value="1">Run query</button>
         {% endif %}
       </form>
+
+      {% for kind, box in lookups.items() %}
+        {{ find_by_name(box, 'index') }}
+      {% endfor %}
 
       {% for error in errors %}
         <div class="message message-error">{{ error }}</div>

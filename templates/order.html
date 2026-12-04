@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_lookups.html" import find_by_name %}
 {% block content %}
 <section class="welcome">
   <p>Place a new meal-kit order for a customer. It is saved to the Orders table straight away,
@@ -51,6 +52,10 @@
       <button type="submit">Place order</button>
     {% endif %}
   </form>
+
+  {% for kind, box in lookups.items() %}
+    {{ find_by_name(box, 'order') }}
+  {% endfor %}
 
   {% if sql %}
     <details class="show-sql">

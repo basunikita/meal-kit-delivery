@@ -49,6 +49,11 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 24px 48px; }
 .field input, .field select { font: inherit; font-weight: normal; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; min-width: 180px; }
 button { font: inherit; font-weight: 600; background: var(--green); color: white; border: none; border-radius: 6px; padding: 8px 16px; cursor: pointer; }
 button:hover { filter: brightness(1.1); }
+button.secondary { background: white; color: var(--green); border: 1px solid var(--green); }
+
+.find-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 8px 0; padding: 12px; background: #f4f6f4; border-radius: 6px; }
+.matches { margin: 4px 0 12px; padding-left: 20px; }
+.matches li { margin: 2px 0; }
 
 .message { border-radius: 6px; padding: 10px 12px; margin: 12px 0; line-height: 1.45; }
 .message-error { background: var(--red-light); color: var(--red); border: 1px solid #efc4c1; }

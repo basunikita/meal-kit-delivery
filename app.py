@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Callable
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, url_for
 
 from db import Database, DatabaseError, DbSettings, MySqlDatabase
 from query_catalog import (
@@ -29,6 +29,13 @@ ROW_LIMIT = 200
 PROJECT_DIR = Path(__file__).parent
 DEFAULT_SQL_PATH = PROJECT_DIR / "sql" / "queries.sql"
 ORDER_FORM_FIELDS = ("user_id", "recipe_id", "delivery_date")
+LOOKUP_LIMIT = 20
+PLAN_LOOKUP_LIMIT = 100
+# Input kind -> (SQL slot that searches by name, query-string field, label)
+NAME_LOOKUPS = {
+    "user_id": ("lookup_users", "find_user", "Find a user by name"),
+    "recipe_id": ("lookup_recipes", "find_recipe", "Find a recipe by name"),
+}
 
 
 def format_cell(value: object) -> str:
@@ -87,6 +94,45 @@ def create_app(
             template, app_name=app_name, status=db.status(), **context
         )
 
+    def plan_options(slots: dict[str, str]) -> list[str] | None:
+        sql = slots.get("lookup_plans", "")
+        if not sql:
+            return None
+        try:
+            result = db.select(sql, {}, PLAN_LOOKUP_LIMIT)
+        except DatabaseError:
+            return None
+        return [format_cell(row[0]) for row in result.rows]
+
+    def name_lookup(
+        slots: dict[str, str], kind: str, endpoint: str, current: dict[str, object]
+    ) -> dict | None:
+        """A "find by name" box for one ID input, with matches if a search ran.
+
+        current holds the page's other inputs, so a match link keeps them.
+        """
+        slot, field, label = NAME_LOOKUPS[kind]
+        sql = slots.get(slot, "")
+        if not sql:
+            return None
+        term = request.args.get(field, "").strip()
+        box = {"field": field, "label": label, "term": term,
+               "hidden": current, "matches": None, "error": None}
+        if term:
+            try:
+                result = db.select(sql, {"search": term}, LOOKUP_LIMIT)
+            except DatabaseError as err:
+                box["error"] = str(err)
+                return box
+            box["matches"] = [
+                {
+                    "label": " — ".join(format_cell(value) for value in row[:2]),
+                    "url": url_for(endpoint, **{**current, kind: format_cell(row[0])}),
+                }
+                for row in result.rows
+            ]
+        return box
+
     @app.get("/")
     def index():
         slots, sql_file_error = load_slots()
@@ -103,6 +149,8 @@ def create_app(
             "result": None,
             "sql": "",
             "expected_params": [],
+            "lookups": {},
+            "plan_options": None,
         }
         if selected is None:
             return render("index.html", **context)
@@ -112,6 +160,15 @@ def create_app(
         values["state"] = values.get("state") or DEFAULT_STATE
         values["month"] = values.get("month") or today().strftime("%Y-%m")
         context.update(sql=sql, values=values, expected_params=param_names(selected))
+
+        current = {"q": selected.number, **{kind: values[kind] for kind in selected.inputs}}
+        context["lookups"] = {
+            kind: name_lookup(slots, kind, "index", current)
+            for kind in selected.inputs
+            if kind in NAME_LOOKUPS
+        }
+        if "plan_name" in selected.inputs:
+            context["plan_options"] = plan_options(slots)
 
         if sql and request.args.get("run") == "1":
             params, errors = build_params(selected, request.args, today())
@@ -141,6 +198,9 @@ def create_app(
             "placed": None,
             "expected_params": INSERT_ORDER_PARAMS,
             "earliest_delivery": (today() + timedelta(days=1)).isoformat(),
+            "lookups": {
+                kind: name_lookup(slots, kind, "order", values) for kind in NAME_LOOKUPS
+            },
         }
         if request.method == "POST" and sql:
             params, errors = build_order_params(request.form, today(), make_order_id)
