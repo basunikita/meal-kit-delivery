@@ -41,6 +41,8 @@ NAME_LOOKUPS = {
 def format_cell(value: object) -> str:
     if value is None:
         return "—"
+    if isinstance(value, Decimal) and value.as_tuple().exponent >= 0:
+        return f"{value:,.0f}"
     if isinstance(value, (Decimal, float)):
         return f"{value:,.2f}"
     if isinstance(value, datetime):

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from dotenv import load_dotenv
 
+from app import format_cell
 from db import DatabaseError, DbSettings, MySqlDatabase
 
 pytestmark = pytest.mark.skipif(
@@ -50,6 +51,12 @@ def test_percent_outside_like_with_and_without_inputs(db):
 def test_doubled_percent_reaches_mysql_unchanged(db):
     result = db.select("SELECT 'a%%b' AS s, %(x)s AS x", {"x": 1}, 10)
     assert result.rows == [("a%%b", 1)]
+
+
+def test_sum_of_whole_numbers_displays_without_decimals(db):
+    sql = "SELECT SUM(x) AS total FROM (SELECT 1200 AS x UNION ALL SELECT 1250) AS t"
+    (total,), = db.select(sql, {}, 10).rows
+    assert format_cell(total) == "2,450"
 
 
 def test_partial_fetch_closes_cleanly(db):

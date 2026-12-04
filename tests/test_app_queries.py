@@ -122,3 +122,10 @@ def test_format_cell():
     assert [format_cell(v) for v in values] == [
         "—", "1,234.50", "7", "2026-01-02", "2026-01-02 09:05", "x"
     ]
+
+
+def test_whole_number_totals_have_no_decimals():
+    # MySQL returns SUM() of INT columns as a Decimal with no fractional digits.
+    assert format_cell(Decimal("2450")) == "2,450"
+    assert format_cell(Decimal("2450.00")) == "2,450.00"
+    assert format_cell(10234) == "10234"  # plain ints may be IDs: no separators
