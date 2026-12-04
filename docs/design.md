@@ -242,7 +242,7 @@ Teammates can add their own folders (e.g. `schema/`, `loader/`) beside it.
 
 ### Testing
 
-- Automated: parsing of `queries.sql` (named slots, empty slots, `%%`),
+- Automated: parsing of `queries.sql` (named slots, empty slots),
   month-bound calculation, and the pages rendered against a fake database
   (results, empty slot, DB error, row cap, insert success and failure).
 - End to end on Nikita's Mac: connection status works against her empty
