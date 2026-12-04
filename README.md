@@ -9,10 +9,14 @@ Team: Nikita Basu, Claudea Jennefer, Enrique Zepeda.
 
 ## How it was built
 
+The syllabus rule on generative AI:
+
+> You may use generative AI tools only to:
+> - Generate the data (or to help write a data-generation script) for fields/attributes that your real dataset does not cover
+> - Design your user interface (web-based or desktop based)
+
 The web app (the pages, the forms, and the Python that runs the team's queries and
-shows their results) was built with AI assistance, as Step 3 allows for the user
-interface. The database schema, the data loader, and every SQL statement in
-`sql/queries.sql` are the team's own work.
+shows their results) was built with AI assistance.
 
 ## What you need
 
