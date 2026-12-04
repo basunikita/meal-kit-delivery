@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from sql_file import SqlFileError, parse_slots, placeholders, read_slots
@@ -24,6 +26,14 @@ def test_duplicate_slot_raises():
 def test_missing_file_raises(tmp_path):
     with pytest.raises(SqlFileError, match="was not found"):
         read_slots(tmp_path / "nope.sql")
+
+
+def test_shipped_sql_file_has_every_slot():
+    slots = read_slots(Path(__file__).parent.parent / "sql" / "queries.sql")
+    expected = {f"q{n}" for n in range(1, 13)} | {
+        "insert_order", "lookup_plans", "lookup_users", "lookup_recipes"
+    }
+    assert set(slots) == expected
 
 
 def test_placeholders():
