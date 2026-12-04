@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="welcome">
+  <p>
+    {{ app_name }} is the database behind a subscription meal-kit service. It keeps
+    track of our customers and their dietary restrictions, the plans they subscribe to
+    and the payments they make, the recipes and ingredients in every kit, and the orders
+    our distribution centers pack and ship. Pick a question on the left to ask the database.
+  </p>
+</section>
+
+{% if sql_file_error %}
+  <div class="message message-error">{{ sql_file_error }}</div>
+{% endif %}
+
+<div class="layout">
+  <nav class="query-list" aria-label="Queries">
+    <h2>Choose a query</h2>
+    <ol>
+      {% for query in queries %}
+        <li class="{{ 'selected' if selected and selected.number == query.number }}">
+          <a href="{{ url_for('index', q=query.number) }}">
+            <span class="query-number">{{ query.number }}</span>
+            <span>{{ query.title }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ol>
+  </nav>
+
+  <section class="query-panel">
+    {% if not selected %}
+      <p class="hint">Pick a query on the left to see what it needs and run it.</p>
+    {% else %}
+      <h2>{{ selected.number }}. {{ selected.title }}</h2>
+
+      {% if not sql %}
+        <div class="message message-note">
+          <strong>Not written yet.</strong>
+          Add this query's SQL under <code>-- name: {{ selected.slot }}</code> in
+          <code>sql/queries.sql</code>.
+          {% if expected_params %}
+            It receives
+            {% for name in expected_params %}<code>%({{ name }})s</code>{% if not loop.last %}, {% endif %}{% endfor %}.
+          {% else %}
+            It takes no inputs.
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <form method="get" action="{{ url_for('index') }}" class="query-form">
+        <input type="hidden" name="q" value="{{ selected.number }}">
+        {% for kind in selected.inputs %}
+          <label class="field">
+            <span>{{ input_labels[kind] }}</span>
+            {% if kind == 'state' %}
+              <select name="state">
+                {% for code, name in us_states %}
+                  <option value="{{ code }}" {{ 'selected' if values.state == code }}>{{ name }}</option>
+                {% endfor %}
+              </select>
+            {% elif kind == 'month' %}
+              <input type="month" name="month" value="{{ values.month }}">
+            {% else %}
+              <input type="text" name="{{ kind }}" value="{{ values[kind] }}">
+            {% endif %}
+          </label>
+        {% endfor %}
+        {% if sql %}
+          <button type="submit" name="run" value="1">Run query</button>
+        {% endif %}
+      </form>
+
+      {% for error in errors %}
+        <div class="message message-error">{{ error }}</div>
+      {% endfor %}
+
+      {% if sql %}
+        <details class="show-sql">
+          <summary>Show SQL</summary>
+          <pre>{{ sql }}</pre>
+        </details>
+      {% endif %}
+
+      {% if result %}
+        {% if result.columns %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>{% for column in result.columns %}<th>{{ column }}</th>{% endfor %}</tr>
+              </thead>
+              <tbody>
+                {% for row in result.rows %}
+                  <tr>{% for value in row %}<td class="{{ 'number' if value is number }}">{{ value | cell }}</td>{% endfor %}</tr>
+                {% else %}
+                  <tr><td colspan="{{ result.columns | length }}" class="empty">No rows matched.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+        <p class="result-meta">
+          {{ result.rows | length }} row{{ '' if result.rows | length == 1 else 's' }}
+          · {{ '%.0f' | format(result.elapsed_ms) }} ms
+          {% if result.truncated %}· Showing the first {{ row_limit }} rows{% endif %}
+        </p>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
