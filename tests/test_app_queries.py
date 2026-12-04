@@ -97,6 +97,15 @@ def test_every_run_hits_db_and_rereads_sql(write_sql):
     assert [call[1] for call in db.calls] == ["SELECT 'old'", "SELECT 'new'"]
 
 
+def test_unreadable_sql_file_shows_message_on_both_pages(tmp_path):
+    path = tmp_path / "queries.sql"
+    path.write_bytes("-- name: q7\nSELECT “hi”;\n".encode("cp1252"))
+    client = create_app(db=FakeDatabase(), sql_path=path).test_client()
+    for url in ("/?q=7", "/order"):
+        response = client.get(url)
+        assert response.status_code == 200 and "UTF-8" in page_text(response)
+
+
 def test_show_sql(make_client):
     page = page_text(make_client(FakeDatabase(), {"q7": "SELECT 'seven'"}).get("/?q=7"))
     assert "Show SQL" in page and "SELECT &#39;seven&#39;" in page

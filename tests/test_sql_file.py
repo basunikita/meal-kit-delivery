@@ -34,6 +34,19 @@ def test_missing_file_raises(tmp_path):
         read_slots(tmp_path / "nope.sql")
 
 
+def test_non_utf8_file_raises(tmp_path):
+    path = tmp_path / "queries.sql"
+    path.write_bytes("-- name: q1\nSELECT “hi”;\n".encode("cp1252"))
+    with pytest.raises(SqlFileError, match="UTF-8"):
+        read_slots(path)
+
+
+def test_byte_order_mark_is_ignored(tmp_path):
+    path = tmp_path / "queries.sql"
+    path.write_bytes("-- name: q1\nSELECT 1;\n".encode("utf-8-sig"))
+    assert read_slots(path) == {"q1": "SELECT 1;"}
+
+
 def test_shipped_sql_file_has_every_slot():
     slots = read_slots(Path(__file__).parent.parent / "sql" / "queries.sql")
     expected = {f"q{n}" for n in range(1, 13)} | {

@@ -47,9 +47,17 @@ def parse_slots(text: str) -> dict[str, str]:
 
 def read_slots(path: Path) -> dict[str, str]:
     try:
-        text = Path(path).read_text(encoding="utf-8")
+        # utf-8-sig also accepts the byte-order mark some Windows editors add.
+        text = Path(path).read_text(encoding="utf-8-sig")
     except FileNotFoundError:
         raise SqlFileError(f"{path} was not found") from None
+    except UnicodeDecodeError:
+        raise SqlFileError(
+            f"{path} isn't saved as UTF-8. Re-save it with UTF-8 encoding "
+            "(smart quotes pasted from a document are a common cause)."
+        ) from None
+    except OSError as err:
+        raise SqlFileError(f"{path} couldn't be read: {err.strerror}") from None
     return parse_slots(text)
 
 
