@@ -12,7 +12,7 @@
       <a class="brand" href="{{ url_for('index') }}">{{ app_name }}</a>
       <nav class="site-nav">
         <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">Run a query</a>
-        <a href="/order" class="{{ 'active' if request.endpoint == 'order' }}">Place an order</a>
+        <a href="{{ url_for('order') }}" class="{{ 'active' if request.endpoint == 'order' }}">Place an order</a>
       </nav>
     </div>
     <p class="status {{ 'status-ok' if status.ok else 'status-bad' }}">{{ status.message }}</p>

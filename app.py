@@ -1,7 +1,7 @@
 """The Meal-Kit Delivery web app. Run it with: python app.py"""
 
 import os
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Callable
@@ -13,9 +13,11 @@ from db import Database, DatabaseError, DbSettings, MySqlDatabase
 from query_catalog import (
     DEFAULT_STATE,
     INPUT_LABELS,
+    INSERT_ORDER_PARAMS,
     QUERIES,
     US_STATES,
     QuerySpec,
+    build_order_params,
     build_params,
     get_query,
     new_order_id,
@@ -26,6 +28,7 @@ from sql_file import SqlFileError, placeholders, read_slots
 ROW_LIMIT = 200
 PROJECT_DIR = Path(__file__).parent
 DEFAULT_SQL_PATH = PROJECT_DIR / "sql" / "queries.sql"
+ORDER_FORM_FIELDS = ("user_id", "recipe_id", "delivery_date")
 
 
 def format_cell(value: object) -> str:
@@ -123,6 +126,36 @@ def create_app(
                 except DatabaseError as err:
                     context["errors"] = [str(err)]
         return render("index.html", **context)
+
+    @app.route("/order", methods=["GET", "POST"])
+    def order():
+        slots, sql_file_error = load_slots()
+        sql = slots.get("insert_order", "")
+        form = request.form if request.method == "POST" else request.args
+        values = {key: form.get(key, "").strip() for key in ORDER_FORM_FIELDS}
+        context = {
+            "sql": sql,
+            "sql_file_error": sql_file_error,
+            "values": values,
+            "errors": [],
+            "placed": None,
+            "expected_params": INSERT_ORDER_PARAMS,
+            "earliest_delivery": (today() + timedelta(days=1)).isoformat(),
+        }
+        if request.method == "POST" and sql:
+            params, errors = build_order_params(request.form, today(), make_order_id)
+            if not errors:
+                problem = unknown_placeholder_message(sql, params)
+                errors = [problem] if problem else []
+            if not errors:
+                try:
+                    db.insert(sql, params)
+                    context["placed"] = params
+                    context["values"] = {}
+                except DatabaseError as err:
+                    errors = [str(err)]
+            context["errors"] = errors
+        return render("order.html", **context)
 
     return app
 

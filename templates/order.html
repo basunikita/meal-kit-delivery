@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="welcome">
+  <p>Place a new meal-kit order for a customer. It is saved to the Orders table straight away,
+  so you can re-run a query to see it.</p>
+</section>
+
+{% if sql_file_error %}
+  <div class="message message-error">{{ sql_file_error }}</div>
+{% endif %}
+
+<section class="query-panel order-panel">
+  <h2>Place an order</h2>
+
+  {% if not sql %}
+    <div class="message message-note">
+      <strong>Not written yet.</strong>
+      Add the INSERT statement under <code>-- name: insert_order</code> in
+      <code>sql/queries.sql</code>. It receives
+      {% for name in expected_params %}<code>%({{ name }})s</code>{% if not loop.last %}, {% endif %}{% endfor %}.
+    </div>
+  {% endif %}
+
+  {% if placed %}
+    <div class="message message-success">
+      <strong>Order placed.</strong>
+      Order <code>{{ placed.order_id }}</code>: user <code>{{ placed.user_id }}</code>,
+      recipe <code>{{ placed.recipe_id }}</code>, delivery on {{ placed.delivery_date | cell }}.
+      <a href="{{ url_for('index', q=2, user_id=placed.user_id, run=1) }}">See how many meal kits this user has left this month</a>.
+    </div>
+  {% endif %}
+
+  {% for error in errors %}
+    <div class="message message-error">{{ error }}</div>
+  {% endfor %}
+
+  <form method="post" action="{{ url_for('order') }}" class="query-form">
+    <label class="field">
+      <span>User ID</span>
+      <input type="text" name="user_id" value="{{ values.user_id }}">
+    </label>
+    <label class="field">
+      <span>Recipe ID</span>
+      <input type="text" name="recipe_id" value="{{ values.recipe_id }}">
+    </label>
+    <label class="field">
+      <span>Delivery date</span>
+      <input type="date" name="delivery_date" min="{{ earliest_delivery }}" value="{{ values.delivery_date }}">
+    </label>
+    {% if sql %}
+      <button type="submit">Place order</button>
+    {% endif %}
+  </form>
+
+  {% if sql %}
+    <details class="show-sql">
+      <summary>Show SQL</summary>
+      <pre>{{ sql }}</pre>
+    </details>
+  {% endif %}
+</section>
+{% endblock %}
