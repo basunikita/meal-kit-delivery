@@ -60,6 +60,15 @@ def test_unknown_placeholder_is_explained(make_client):
     assert db.calls == []
 
 
+def test_malformed_placeholder_is_explained(make_client):
+    db = FakeDatabase()
+    response = make_client(db, {"q3": "SELECT %(user_id)d"}).get("/?q=3&run=1&user_id=U1")
+    page = page_text(response)
+    assert response.status_code == 200
+    assert "%(user_id)d" in page and "Write every input as %(name)s" in page
+    assert db.calls == []
+
+
 def test_truncated_note(make_client):
     db = FakeDatabase(result=QueryResult(["n"], [(1,)] * 200, True, 5.0))
     page = page_text(make_client(db, {"q7": "SELECT 1"}).get("/?q=7&run=1"))

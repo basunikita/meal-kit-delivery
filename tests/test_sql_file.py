@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from sql_file import SqlFileError, parse_slots, placeholders, read_slots
+from sql_file import (
+    SqlFileError,
+    malformed_placeholders,
+    parse_slots,
+    placeholders,
+    read_slots,
+)
 
 
 def test_parses_named_slots():
@@ -34,6 +40,11 @@ def test_shipped_sql_file_has_every_slot():
         "insert_order", "lookup_plans", "lookup_users", "lookup_recipes"
     }
     assert set(slots) == expected
+
+
+def test_malformed_placeholders():
+    sql = "SELECT %(user_id)d, %(user-id)s, %(ok)s FROM t WHERE c LIKE 'x%'"
+    assert malformed_placeholders(sql) == ["%(user_id)d", "%(user-id)s"]
 
 
 def test_placeholders():

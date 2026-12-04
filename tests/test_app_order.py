@@ -62,6 +62,16 @@ def test_order_unknown_placeholder_is_explained(make_client):
     assert "%(customer)s" in page and db.calls == []
 
 
+def test_order_malformed_placeholder_is_explained(make_client):
+    db = FakeDatabase()
+    response = make_client(db, {"insert_order": INSERT_SQL + " %(user-id)s"}).post(
+        "/order",
+        data={"user_id": "U1", "recipe_id": "R9", "delivery_date": "2026-12-10"},
+    )
+    assert response.status_code == 200 and "%(user-id)s" in page_text(response)
+    assert db.calls == []
+
+
 def test_order_slot_empty(make_client):
     page = page_text(make_client(FakeDatabase(), {}).get("/order"))
     assert "Not written yet" in page and "%(delivery_date)s" in page

@@ -50,6 +50,11 @@ def test_partial_fetch_closes_cleanly(db):
     assert len(result.rows) == 200 and result.truncated
 
 
+def test_bad_conversion_is_database_error(db):
+    with pytest.raises(DatabaseError):
+        db.select("SELECT %(x)d AS x", {"x": 1}, 10)
+
+
 def test_unknown_column_is_database_error(db):
     with pytest.raises(DatabaseError, match="MySQL error 1054"):
         db.select("SELECT no_such_column", {}, 10)

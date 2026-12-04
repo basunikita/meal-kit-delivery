@@ -23,7 +23,7 @@ from query_catalog import (
     new_order_id,
     param_names,
 )
-from sql_file import SqlFileError, placeholders, read_slots
+from sql_file import SqlFileError, malformed_placeholders, placeholders, read_slots
 
 ROW_LIMIT = 200
 PROJECT_DIR = Path(__file__).parent
@@ -52,7 +52,13 @@ def format_cell(value: object) -> str:
     return str(value)
 
 
-def unknown_placeholder_message(sql: str, params: dict[str, object]) -> str | None:
+def placeholder_problem(sql: str, params: dict[str, object]) -> str | None:
+    malformed = malformed_placeholders(sql)
+    if malformed:
+        return (
+            f"Write every input as %(name)s. This query's SQL has "
+            f"{', '.join(malformed)}."
+        )
     unknown = sorted(placeholders(sql) - set(params))
     if not unknown:
         return None
@@ -173,7 +179,7 @@ def create_app(
         if sql and request.args.get("run") == "1":
             params, errors = build_params(selected, request.args, today())
             if not errors:
-                problem = unknown_placeholder_message(sql, params)
+                problem = placeholder_problem(sql, params)
                 errors = [problem] if problem else []
             if errors:
                 context["errors"] = errors
@@ -205,7 +211,7 @@ def create_app(
         if request.method == "POST" and sql:
             params, errors = build_order_params(request.form, today(), make_order_id)
             if not errors:
-                problem = unknown_placeholder_message(sql, params)
+                problem = placeholder_problem(sql, params)
                 errors = [problem] if problem else []
             if not errors:
                 try:

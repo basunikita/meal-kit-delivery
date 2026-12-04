@@ -8,6 +8,8 @@ from pathlib import Path
 
 SLOT_HEADER = re.compile(r"^--\s*name:\s*(\w+)\s*$")
 PLACEHOLDER = re.compile(r"%\((\w+)\)s")
+# Anything the connector would try to fill in: %( ... ) plus one conversion letter.
+ANY_PLACEHOLDER = re.compile(r"%\([^)]*\)[A-Za-z%]?")
 
 
 class SqlFileError(Exception):
@@ -53,3 +55,10 @@ def read_slots(path: Path) -> dict[str, str]:
 
 def placeholders(sql: str) -> set[str]:
     return set(PLACEHOLDER.findall(sql))
+
+
+def malformed_placeholders(sql: str) -> list[str]:
+    return [
+        token for token in ANY_PLACEHOLDER.findall(sql)
+        if not PLACEHOLDER.fullmatch(token)
+    ]

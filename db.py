@@ -72,6 +72,11 @@ def friendly_error(err: mysql.connector.Error, settings: DbSettings) -> str:
     return f"MySQL error {err.errno}: {err.msg}"
 
 
+def fill_in_error(err: Exception) -> str:
+    """The connector raises these when it can't fill the SQL's placeholders."""
+    return f"The inputs couldn't be filled into the SQL ({err}). Write every input as %(name)s."
+
+
 class MySqlDatabase:
     def __init__(self, settings: DbSettings):
         self.settings = settings
@@ -114,6 +119,8 @@ class MySqlDatabase:
                 connection.close()
         except mysql.connector.Error as err:
             raise DatabaseError(friendly_error(err, self.settings)) from err
+        except (KeyError, ValueError, TypeError) as err:
+            raise DatabaseError(fill_in_error(err)) from err
         return QueryResult(columns, rows[:limit], len(rows) > limit, elapsed_ms)
 
     def insert(self, sql: str, params: dict[str, object]) -> int:
@@ -131,3 +138,5 @@ class MySqlDatabase:
                 connection.close()
         except mysql.connector.Error as err:
             raise DatabaseError(friendly_error(err, self.settings)) from err
+        except (KeyError, ValueError, TypeError) as err:
+            raise DatabaseError(fill_in_error(err)) from err
