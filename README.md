@@ -20,144 +20,76 @@ shows their results) was built with AI assistance. So was the data-generation
 script, `data_gen/generate_data.py`, which makes the random data for the tables our
 real datasets don't cover.
 
-## What you need
+## Quick start
 
-- Python 3.10 to 3.14 (not 3.15 yet: the MySQL connector we use crashes on it)
-- MySQL running on your computer, with our database created and loaded
+You need **Python 3.10–3.14** (not 3.15) and **MySQL** running on your computer.
+If `python3 --version` says 3.15, use `python3.14` in step 1 instead.
 
-## Set up (once)
-
-macOS / Linux:
+**1. Install (once)**
 
 ```bash
 cd meal-kit-delivery
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env             # Windows: copy .env.example .env
 ```
 
-Windows (PowerShell):
+**2. Add your MySQL login.** Open `.env` and set `DB_PASSWORD` (and `DB_USER` if
+it isn't `root`). `.env` never goes to GitHub.
 
-```powershell
-cd meal-kit-delivery
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-copy .env.example .env
-```
-
-Then open `.env` and fill in your own MySQL details:
-
-| Setting | What to put |
-|---|---|
-| `DB_HOST`, `DB_PORT` | Leave as `127.0.0.1` and `3306` unless you changed MySQL's defaults |
-| `DB_USER`, `DB_PASSWORD` | Your MySQL login (often `root` and the password you chose when installing MySQL) |
-| `DB_NAME` | The database our CREATE TABLE script made |
-| `APP_NAME` | The name shown at the top of every page |
-
-`.env` is ignored by git, so your password never ends up on GitHub.
-
-## Generating the data
-
-One script makes all the random data: `data_gen/generate_data.py`. It writes one
-CSV per table to `data/generated/`.
-
-**Step 1. Set up Python (once).** Follow [Set up (once)](#set-up-once) above, then
-activate the virtualenv:
-
-```bash
-source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
-```
-
-**Step 2. Check the real data.** The three real tables live in `data/real/`:
-
-```
-data/real/recipe.csv
-data/real/food_item.csv
-data/real/contains.csv
-```
-
-**For now these are stand-ins**, so everything can be generated and tested
-already. When the final files are ready, replace these three, delete
-`data/real/STAND-IN.txt`, and run Step 3 again.
-[`data/real/README.md`](data/real/README.md) lists the columns each file needs.
-
-**Step 3. Run the generator.**
+**3. Generate the data**
 
 ```bash
 python data_gen/generate_data.py
 ```
 
-It takes about 10 seconds and lists every file it wrote:
+About 10 seconds. The CSVs appear in `data/generated/`.
 
-```
-Writing to .../data/generated:
-  distribution_center.csv            8 rows
-  employee.csv                     158 rows
-  ...
-  orders.csv                   584,367 rows
-```
+**4. Create the tables and load the CSVs** into the database named in `.env`
+(`DB_NAME`, default `mealkit`) with our CREATE TABLE script and loader.
 
-That's it. Your CSVs are in `data/generated/`, ready to load into MySQL.
-
-**If `data/real/` is empty**, the script still makes 8 of the 11 tables and prints
-`skipped: needs the real data` for `orders.csv`, `available.csv` and
-`excludes.csv`, because they point at real recipe and food item IDs.
-
-Good to know:
-
-- **Everyone gets the same data.** The random seed is fixed, so running it on any
-  computer gives identical files.
-- **Rerun it any time.** It overwrites `data/generated/` each time.
-- **Don't commit the output.** `data/generated/` is ignored by git; teammates run
-  the script instead.
-- **Options:** `python data_gen/generate_data.py --help` shows them (number of
-  users, dates, seed).
-
-### What it makes
-
-| File | Rows (approx.) | Notes |
-|---|---|---|
-| `distribution_center.csv` | 8 | One in Illinois (Chicago) |
-| `employee.csv` | ~150 | 14–24 per center |
-| `plan.csv` | 4 | Solo, Couple, Family, Family Plus (8–30 meals a month) |
-| `users.csv` | 6,000 | About 20% in Illinois; served by the center for their state |
-| `dietary_restriction.csv` | 8 | Vegetarian, Vegan, Pescatarian, Gluten-, Dairy-, Nut-, Shellfish-, Egg-Free |
-| `user_restriction.csv` | ~2,400 | Most users have none |
-| `excludes.csv` * | depends on Food_Item | Keyword rules on food names, e.g. "beef" is excluded for Vegetarian |
-| `available.csv` * | ~70% of recipes × centers | Every recipe is on at least one center's menu |
-| `subscription.csv` | ~8,500 | One plan at a time; switching plans ends the old subscription |
-| `payment.csv` | ~56,000 | Monthly, amount = the plan's fee |
-| `orders.csv` * | **~580,000** | Our 500K+ table |
-
-\* Only made once the real Recipe, Food_Item and Contains CSVs are in `data/real/`.
-
-### How the data fits together
-
-- Data runs from 2024-12-01 to "today", 2026-12-03 (change it with `--today`).
-- Orders only use recipes that are on the user's center's menu and contain no food
-  their restrictions exclude. Each month a user orders at most their plan's meal
-  limit, and the order is packed by an employee at their center.
-- `delivery_date` is 2–5 days after `date_ordered`.
-- Orders from the last 2 days have no `employeeID` yet (not packed), so that column
-  needs to allow NULL. Use `--unpacked-days 0` if every order should have one.
-- Empty cells mean NULL: `employeeID` for unpacked orders and `end_date` for
-  active subscriptions. For a paused subscription, `end_date` is the day it was paused.
-- About 7% of active subscribers haven't paid for the current month yet.
-- IDs are strings: `U00001`, `E0001`, `DC01`, `P01`, `DR01`, `S000001`,
-  `PM0000001`, `O000000000001`. Recipe and food item IDs come from the real files.
-
-## Run it
-
-With the virtualenv active (`source .venv/bin/activate`, or `.venv\Scripts\Activate.ps1` on Windows):
+**5. Run the app**
 
 ```bash
 python app.py
 ```
 
-Open <http://127.0.0.1:5050>. Stop it with Ctrl+C. The line under the app name says
-whether it reached your database.
+Open <http://127.0.0.1:5050>. Stop it with Ctrl+C.
+
+Next time, just run `source .venv/bin/activate` and steps 3–5.
+
+## About the data
+
+- **Real data** (`data/real/`): Recipe, Food_Item, Contains. **These are stand-ins
+  for now.** When the final files are ready, replace the three CSVs, delete
+  `data/real/STAND-IN.txt`, and rerun step 3. Columns are listed in
+  [`data/real/README.md`](data/real/README.md).
+- **Generated data** (`data/generated/`): the other 11 tables, made by step 3.
+  Everyone gets the same files (fixed seed). Don't commit them; just rerun step 3.
+
+| Table | Rows | Notes |
+|---|---|---|
+| Orders | **~580,000** | Our 500K+ table |
+| Payment | ~56,000 | Monthly, amount = plan fee; ~7% of active users haven't paid this month |
+| Subscription | ~8,500 | One plan at a time |
+| Users | 6,000 | ~20% in Illinois |
+| Available | ~8,400 | Each recipe is at ~70% of centers |
+| User_Restriction | ~2,400 | Most users have none |
+| Employee | ~150 | |
+| Excludes | depends on foods | e.g. "beef" is excluded for Vegetarian |
+| Distribution_Center, Plan, Dietary_Restriction | 8, 4, 8 | |
+
+Things to know when writing the schema:
+
+- IDs are strings: `U00001`, `E0001`, `DC01`, `P01`, `DR01`, `S000001`, `PM0000001`, `O000000000001`.
+- Empty cells mean NULL: `Orders.employeeID` (orders from the last 2 days aren't
+  packed yet) and `Subscription.end_date` (still active). A paused subscription's
+  `end_date` is the day it was paused.
+- Data runs from 2024-12-01 to 2026-12-03.
+- Without any files in `data/real/`, step 3 still makes 8 tables and skips Orders,
+  Available and Excludes.
+- More options: `python data_gen/generate_data.py --help`.
 
 ## Writing the SQL
 
