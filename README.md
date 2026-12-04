@@ -80,7 +80,9 @@ WHERE u.userID = %(user_id)s;
 - To try a query in MySQL Workbench, replace each placeholder with a value, for
   example `%(user_id)s` becomes `'U00042'`.
 - Column aliases become the table headers: `SELECT r.name AS "Meal kit"`.
-- Write `%` in `LIKE` patterns as usual (`LIKE 'chick%'`); there is no need to double it.
+- Write `%` exactly as you would in Workbench, for example `LIKE 'chick%'` or
+  `DATE_FORMAT(d, '%Y-%m')`. Never double it: `%%` reaches MySQL as two percent
+  signs, so `DATE_FORMAT(d, '%%Y')` would print the text `%Y`.
 - The app shows at most 200 rows of any result.
 - **Show SQL** under each query displays its SQL, so one screenshot holds both the
   SQL and its output for the report.

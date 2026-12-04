@@ -14,7 +14,9 @@
 --     value, e.g. %(user_id)s -> 'U00042'.
 --   * Column aliases become the table headers in the app:
 --       SELECT r.name AS "Meal kit", COUNT(*) AS "Times ordered"
---   * Write % in LIKE patterns as usual ('chick%'); there is no need to double it.
+--   * Write % exactly as you would in Workbench, e.g. LIKE 'chick%' or
+--     DATE_FORMAT(d, '%Y-%m'). Never double it: %% reaches MySQL as two
+--     percent signs, so DATE_FORMAT(d, '%%Y') would print the text "%Y".
 --
 -- month_start / month_end are DATEs: the first day of the chosen month
 -- and the first day of the month after it, e.g. 2026-12-01 and 2027-01-01.

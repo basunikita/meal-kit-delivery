@@ -41,6 +41,17 @@ def test_literal_percent_without_params(db):
     assert result.rows == [(1,)]
 
 
+def test_percent_outside_like_with_and_without_inputs(db):
+    sql = "SELECT 'a%b' AS s, DATE_FORMAT('2026-12-03', '%Y-%m') AS m"
+    assert db.select(sql, {}, 10).rows == [("a%b", "2026-12")]
+    assert db.select(sql + ", %(x)s AS x", {"x": 1}, 10).rows == [("a%b", "2026-12", 1)]
+
+
+def test_doubled_percent_reaches_mysql_unchanged(db):
+    result = db.select("SELECT 'a%%b' AS s, %(x)s AS x", {"x": 1}, 10)
+    assert result.rows == [("a%%b", 1)]
+
+
 def test_partial_fetch_closes_cleanly(db):
     sql = (
         "WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 1000) "
