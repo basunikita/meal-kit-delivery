@@ -37,6 +37,13 @@ QUERIES: tuple[QuerySpec, ...] = (
     _query(10, "The names of the users on a plan", "plan_name"),
     _query(11, "The revenue each plan brings in each month and in total"),
     _query(12, "The calories, carbs, fats, protein, sugars, and fiber a user consumed this month", "user_id", "month"),
+    _query(13, "The list of all users"),
+    _query(14, "The list of all plans"),
+    _query(15, "The list of all employees"),
+    _query(16, "The list of all dietary restrictions"),
+    _query(17, "The list of all recipes"),
+    _query(18, "The list of 100 food items"),
+    _query(19, "The list of the last 100 orders"),
 )
 
 INPUT_LABELS: dict[InputKind, str] = {

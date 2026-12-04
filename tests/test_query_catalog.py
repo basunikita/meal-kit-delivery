@@ -16,10 +16,27 @@ from query_catalog import (
 TODAY = date(2026, 12, 3)
 
 
-def test_twelve_queries_numbered_in_order():
-    assert [q.number for q in QUERIES] == list(range(1, 13))
+def test_nineteen_queries_numbered_in_order():
+    assert [q.number for q in QUERIES] == list(range(1, 20))
     assert get_query(10).inputs == ("plan_name",)
-    assert get_query(13) is None
+    assert get_query(20) is None
+
+
+@pytest.mark.parametrize(
+    "number, title",
+    [
+        (13, "The list of all users"),
+        (14, "The list of all plans"),
+        (15, "The list of all employees"),
+        (16, "The list of all dietary restrictions"),
+        (17, "The list of all recipes"),
+        (18, "The list of 100 food items"),
+        (19, "The list of the last 100 orders"),
+    ],
+)
+def test_list_queries_take_no_inputs(number, title):
+    query = get_query(number)
+    assert (query.slot, query.title, query.inputs) == (f"q{number}", title, ())
 
 
 def test_param_names_expand_month_and_state():

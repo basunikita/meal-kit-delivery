@@ -101,6 +101,13 @@ WHERE u.userID = %(user_id)s;
 | `q10` | Users on a plan | `%(plan_name)s` |
 | `q11` | Revenue per plan per month and in total | none |
 | `q12` | Nutrition a user consumed this month | `%(user_id)s`, `%(month_start)s`, `%(month_end)s` |
+| `q13` | List of all users | none |
+| `q14` | List of all plans | none |
+| `q15` | List of all employees | none |
+| `q16` | List of all dietary restrictions | none |
+| `q17` | List of all recipes | none |
+| `q18` | List of 100 food items | none |
+| `q19` | List of the last 100 orders | none |
 | `insert_order` | "Place an order" page | `%(order_id)s`, `%(user_id)s`, `%(recipe_id)s`, `%(date_ordered)s`, `%(delivery_date)s` |
 | `lookup_plans` | Optional: plan dropdown for q10 | none; first column = plan name |
 | `lookup_users` | Optional: "Find a user by name" | `%(search)s`; first column = user ID, second = name |

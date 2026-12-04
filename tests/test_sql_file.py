@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from query_catalog import QUERIES
 from sql_file import (
     SqlFileError,
     malformed_placeholders,
@@ -49,7 +50,7 @@ def test_byte_order_mark_is_ignored(tmp_path):
 
 def test_shipped_sql_file_has_every_slot():
     slots = read_slots(Path(__file__).parent.parent / "sql" / "queries.sql")
-    expected = {f"q{n}" for n in range(1, 13)} | {
+    expected = {query.slot for query in QUERIES} | {
         "insert_order", "lookup_plans", "lookup_users", "lookup_recipes"
     }
     assert set(slots) == expected
