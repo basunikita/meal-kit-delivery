@@ -22,7 +22,7 @@ real datasets don't cover.
 
 ## What you need
 
-- Python 3.10 or newer
+- Python 3.10 to 3.14 (not 3.15 yet: the MySQL connector we use crashes on it)
 - MySQL running on your computer, with our database created and loaded
 
 ## Set up (once)
@@ -60,24 +60,63 @@ Then open `.env` and fill in your own MySQL details:
 
 ## Generating the data
 
-Recipe, Food_Item and Contains come from our real datasets (USDA FoodData Central
-and RecipeNLG) and **haven't been added yet**. Everything else is generated:
+One script makes all the random data: `data_gen/generate_data.py`. It writes one
+CSV per table to `data/generated/`.
+
+**Step 1. Set up Python (once).** Follow [Set up (once)](#set-up-once) above, then
+activate the virtualenv:
+
+```bash
+source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
+```
+
+**Step 2. Add the real data (when it's ready).** Copy the three real CSVs into
+`data/real/`, named exactly:
+
+```
+data/real/recipe.csv
+data/real/food_item.csv
+data/real/contains.csv
+```
+
+[`data/real/README.md`](data/real/README.md) lists the columns each file needs.
+Skip this step if they're not ready yet. See the note below.
+
+**Step 3. Run the generator.**
 
 ```bash
 python data_gen/generate_data.py
 ```
 
-It writes 11 tables to `data/generated/`, one CSV each, in about 10 seconds. The
-seed is fixed, so everyone gets the same data. `data/generated/` is ignored by
-git, so run the script instead of committing its output.
+It takes about 10 seconds and lists every file it wrote:
 
-Three of those tables point at the real data, so the script only makes them once
-the real CSVs are in `data/real/` (see [`data/real/README.md`](data/real/README.md)):
+```
+Writing to .../data/generated:
+  distribution_center.csv            8 rows
+  employee.csv                     158 rows
+  ...
+  orders.csv                   584,367 rows
+```
 
-- **Without the real CSVs**: it makes 8 tables and skips `orders.csv`,
-  `available.csv` and `excludes.csv`.
-- **With them**: it makes all 11. The 8 come out exactly the same as before, so
-  adding the real data later doesn't change users, subscriptions or payments.
+That's it. Your CSVs are in `data/generated/`, ready to load into MySQL.
+
+**Without the real data (Step 2 skipped):** the script still makes 8 of the 11
+tables and prints `skipped: needs the real data` for `orders.csv`, `available.csv`
+and `excludes.csv`, because they point at real recipe and food item IDs. Add the
+real CSVs later and run Step 3 again to get all 11. The other 8 come out exactly
+the same, so nothing else changes.
+
+Good to know:
+
+- **Everyone gets the same data.** The random seed is fixed, so running it on any
+  computer gives identical files.
+- **Rerun it any time.** It overwrites `data/generated/` each time.
+- **Don't commit the output.** `data/generated/` is ignored by git; teammates run
+  the script instead.
+- **Options:** `python data_gen/generate_data.py --help` shows them (number of
+  users, dates, seed).
+
+### What it makes
 
 | File | Rows (approx.) | Notes |
 |---|---|---|
@@ -86,16 +125,16 @@ the real CSVs are in `data/real/` (see [`data/real/README.md`](data/real/README.
 | `plan.csv` | 4 | Solo, Couple, Family, Family Plus (8–30 meals a month) |
 | `users.csv` | 6,000 | About 20% in Illinois; served by the center for their state |
 | `dietary_restriction.csv` | 8 | Vegetarian, Vegan, Pescatarian, Gluten-, Dairy-, Nut-, Shellfish-, Egg-Free |
-| `user_restriction.csv` | ~2,300 | Most users have none |
+| `user_restriction.csv` | ~2,400 | Most users have none |
 | `excludes.csv` * | depends on Food_Item | Keyword rules on food names, e.g. "beef" is excluded for Vegetarian |
 | `available.csv` * | ~70% of recipes × centers | Every recipe is on at least one center's menu |
 | `subscription.csv` | ~8,500 | One plan at a time; switching plans ends the old subscription |
-| `payment.csv` | ~55,000 | Monthly, amount = the plan's fee |
+| `payment.csv` | ~56,000 | Monthly, amount = the plan's fee |
 | `orders.csv` * | **~580,000** | Our 500K+ table |
 
-\* Needs the real Recipe, Food_Item and Contains CSVs.
+\* Only made once the real Recipe, Food_Item and Contains CSVs are in `data/real/`.
 
-How the generated data fits together:
+### How the data fits together
 
 - Data runs from 2024-12-01 to "today", 2026-12-03 (change it with `--today`).
 - Orders only use recipes that are on the user's center's menu and contain no food
@@ -109,9 +148,6 @@ How the generated data fits together:
 - About 7% of active subscribers haven't paid for the current month yet.
 - IDs are strings: `U00001`, `E0001`, `DC01`, `P01`, `DR01`, `S000001`,
   `PM0000001`, `O000000000001`. Recipe and food item IDs come from the real files.
-
-Run `python data_gen/generate_data.py --help` for all the options (number of
-users, dates, seed).
 
 ## Run it
 
