@@ -36,6 +36,11 @@ def test_named_params_and_literal_percent(db):
     assert result.rows == [("O'Brien", 1)]
 
 
+def test_literal_percent_without_params(db):
+    result = db.select("SELECT 'chicken' LIKE 'chick%' AS pct", {}, 10)
+    assert result.rows == [(1,)]
+
+
 def test_partial_fetch_closes_cleanly(db):
     sql = (
         "WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 1000) "

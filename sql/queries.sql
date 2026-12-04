@@ -14,7 +14,7 @@
 --     value, e.g. %(user_id)s -> 'U00042'.
 --   * Column aliases become the table headers in the app:
 --       SELECT r.name AS "Meal kit", COUNT(*) AS "Times ordered"
---   * PERCENT_RULE
+--   * Write % in LIKE patterns as usual ('chick%'); there is no need to double it.
 --
 -- month_start / month_end are DATEs: the first day of the chosen month
 -- and the first day of the month after it, e.g. 2026-12-01 and 2027-01-01.

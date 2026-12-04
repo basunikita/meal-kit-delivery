@@ -166,9 +166,9 @@ WHERE u.userID = %(user_id)s;
   `lookup_recipes`, `lookup_plans`.
 - Inputs arrive as named parameters `%(user_id)s` — the dictionary form of the
   `%s` placeholders in the course tutorial. The connector fills them in safely.
-- A literal `%` in SQL (e.g. in `LIKE 'chick%'`) must be written `%%`, because
-  the connector treats `%` as the start of a placeholder. The file's header
-  comment says so.
+- A literal `%` in SQL (e.g. in `LIKE 'chick%'`) is written as usual. Checked
+  against MySQL with the connector's C extension, with and without inputs.
+  The file's header comment says so.
 - To try a query in Workbench, replace each `%(name)s` with a value.
 - Column aliases become the table headers in the GUI (`AS "Meal kit"`).
 - **Empty or missing slot:** the GUI shows the query in the list as usual, and
