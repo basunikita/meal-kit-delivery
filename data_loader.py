@@ -164,6 +164,25 @@ TABLES: list[tuple[str, Path, str, str, Callable[[list[str]], tuple], int]] = [
 ]
 
 
+#: Row count of every table, run after the load (moved here from create_database.sql).
+ROW_COUNTS: str = """
+SELECT 'Distribution_Center' AS tbl, COUNT(*) AS n FROM Distribution_Center
+UNION ALL SELECT 'Employee',            COUNT(*) FROM Employee
+UNION ALL SELECT 'Plan',                COUNT(*) FROM Plan
+UNION ALL SELECT 'Users',               COUNT(*) FROM Users
+UNION ALL SELECT 'Dietary_Restriction', COUNT(*) FROM Dietary_Restriction
+UNION ALL SELECT 'User_Restriction',    COUNT(*) FROM User_Restriction
+UNION ALL SELECT 'Subscription',        COUNT(*) FROM Subscription
+UNION ALL SELECT 'Payment',             COUNT(*) FROM Payment
+UNION ALL SELECT 'Recipe',              COUNT(*) FROM Recipe
+UNION ALL SELECT 'Food_Item',           COUNT(*) FROM Food_Item
+UNION ALL SELECT 'Contains',            COUNT(*) FROM Contains
+UNION ALL SELECT 'Excludes',            COUNT(*) FROM Excludes
+UNION ALL SELECT 'Available',           COUNT(*) FROM Available
+UNION ALL SELECT 'Orders',              COUNT(*) FROM Orders
+"""
+
+
 # ---------------------------------------------------------------------------
 # Reading and inserting
 # ---------------------------------------------------------------------------
@@ -259,14 +278,19 @@ def main() -> None:
             current = table
             inserted[table] = insert_table(connection, table, folder / name, query, convert, batch_size)
 
-        # 4. Compare what is in the database with what was read
+        # 4. Row counts in the database, compared with the rows read from the CSVs
+        current = "counting rows"
         cursor = connection.cursor()
+        cursor.execute(ROW_COUNTS)
+        counts = dict(cursor.fetchall())
+        cursor.close()
+        print(f"\n  {'Table':20} {'In MySQL':>10} {'In CSV':>10}")
         mismatched = []
         for table, count in inserted.items():
-            cursor.execute(f"SELECT COUNT(*) FROM `{table}`")
-            if cursor.fetchone()[0] != count:
+            flag = "" if counts[table] == count else "  <- differs"
+            print(f"  {table:20} {counts[table]:>10,} {count:>10,}{flag}")
+            if flag:
                 mismatched.append(table)
-        cursor.close()
         if mismatched:
             sys.exit(f"Row counts differ from the CSVs for: {', '.join(mismatched)}")
         print(f"Done: {sum(inserted.values()):,} rows in 14 tables, "

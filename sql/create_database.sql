@@ -285,18 +285,20 @@ SET foreign_key_checks = 1;
 
 -- ---------------------------------------------------------------------
 -- Row counts: compare with data/final/MANIFEST.txt and the generator's output
+-- Run by data_loader.py after it inserts the rows (the tables are still
+-- empty at this point).
 -- ---------------------------------------------------------------------
-SELECT 'Distribution_Center' AS tbl, COUNT(*) AS n FROM Distribution_Center
-UNION ALL SELECT 'Employee',            COUNT(*) FROM Employee
-UNION ALL SELECT 'Plan',                COUNT(*) FROM Plan
-UNION ALL SELECT 'Users',               COUNT(*) FROM Users
-UNION ALL SELECT 'Dietary_Restriction', COUNT(*) FROM Dietary_Restriction
-UNION ALL SELECT 'User_Restriction',    COUNT(*) FROM User_Restriction
-UNION ALL SELECT 'Subscription',        COUNT(*) FROM Subscription
-UNION ALL SELECT 'Payment',             COUNT(*) FROM Payment
-UNION ALL SELECT 'Recipe',              COUNT(*) FROM Recipe
-UNION ALL SELECT 'Food_Item',           COUNT(*) FROM Food_Item
-UNION ALL SELECT 'Contains',            COUNT(*) FROM Contains
-UNION ALL SELECT 'Excludes',            COUNT(*) FROM Excludes
-UNION ALL SELECT 'Available',           COUNT(*) FROM Available
-UNION ALL SELECT 'Orders',              COUNT(*) FROM Orders;
+-- SELECT 'Distribution_Center' AS tbl, COUNT(*) AS n FROM Distribution_Center
+-- UNION ALL SELECT 'Employee',            COUNT(*) FROM Employee
+-- UNION ALL SELECT 'Plan',                COUNT(*) FROM Plan
+-- UNION ALL SELECT 'Users',               COUNT(*) FROM Users
+-- UNION ALL SELECT 'Dietary_Restriction', COUNT(*) FROM Dietary_Restriction
+-- UNION ALL SELECT 'User_Restriction',    COUNT(*) FROM User_Restriction
+-- UNION ALL SELECT 'Subscription',        COUNT(*) FROM Subscription
+-- UNION ALL SELECT 'Payment',             COUNT(*) FROM Payment
+-- UNION ALL SELECT 'Recipe',              COUNT(*) FROM Recipe
+-- UNION ALL SELECT 'Food_Item',           COUNT(*) FROM Food_Item
+-- UNION ALL SELECT 'Contains',            COUNT(*) FROM Contains
+-- UNION ALL SELECT 'Excludes',            COUNT(*) FROM Excludes
+-- UNION ALL SELECT 'Available',           COUNT(*) FROM Available
+-- UNION ALL SELECT 'Orders',              COUNT(*) FROM Orders;
