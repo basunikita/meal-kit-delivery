@@ -38,46 +38,65 @@ cp .env.example .env             # Windows: copy .env.example .env
 **2. Add your MySQL login.** Open `.env` and set `DB_PASSWORD` (and `DB_USER` if
 it isn't `root`). `.env` never goes to GitHub.
 
-**3. Generate the data**
+**3. Get the real data and generate the rest**
+
+Download the real data (Recipe, Food_Item, Contains, Dietary_Restriction, Excludes and
+the menu list) from
+[OneDrive](https://1drv.ms/f/c/8d4f2225aa19f45d/IgBPEbpShK47QLo88WC6utsOAdyXZQQeFqxWoATcw6dW0l8)
+into `data/final/`. Then generate the other tables:
 
 ```bash
 python data_gen/generate_data.py
 ```
 
-About 10 seconds. The CSVs appear in `data/generated/`.
+Should take a couple minutes. The CSVs appear in `data/generated/`.
 
-**4. Create the tables and load the CSVs** into the database named in `.env`
-(`DB_NAME`, default `mealkit`) with our CREATE TABLE script and loader.
+**4. Create Local Database and Tables**
+```bash
+mysql -u root -p < sql/create_database.sql
+```
+If MySQL isn't on the default port, add `-h 127.0.0.1 -P <port>` (the same port as in `.env`).
 
-**5. Run the app**
+**5. Load the CSVs** into the database named in `.env` (`DB_NAME`, default `mealkit`):
 
+```bash
+python data_loader.py
+```
+
+It inserts around 8.5 million rows, then prints each table's row
+count. It empties the tables first, so it's safe to run again.
+Could take around 10 mins.
+
+**6. Run the app**
 ```bash
 python app.py
 ```
 
 Open <http://127.0.0.1:5050>. Stop it with Ctrl+C.
-
-Next time, just run `source .venv/bin/activate` and steps 3–5.
+After running step 1-5 once, next time just run `source .venv/bin/activate` and do step 6.
 
 ## About the data
 
-- **Real data** (`data/real/`): Recipe, Food_Item, Contains. **These are stand-ins
-  for now.** When the final files are ready, replace the three CSVs, delete
-  `data/real/STAND-IN.txt`, and rerun step 3. Columns are listed in
-  [`data/real/README.md`](data/real/README.md).
-- **Generated data** (`data/generated/`): the other 11 tables, made by step 3.
+- **Real data** (`data/final/`, from OneDrive, not in git): Recipe, Food_Item and
+  Contains from RecipeNLG and USDA SR Legacy, plus Dietary_Restriction and Excludes.
+  Recipe holds only the menu-ready recipes: every ingredient matched to a food and
+  weighed. `data/real/` has small stand-ins that are used only when `data/final/` is missing.
+- **Generated data** (`data/generated/`): the other tables, made by step 3.
   Everyone gets the same files (fixed seed). Don't commit them; just rerun step 3.
 
 | Table | Rows | Notes |
 |---|---|---|
-| Orders | **~580,000** | Our 500K+ table |
+| Contains | ~4,158,000 | Real data: the ingredients of each recipe |
+| Available | ~3,086,000 | Each recipe is at ~70% of centers |
+| Orders | **~588,000** | Our 500K+ table |
+| Recipe | ~551,000 | Real data: menu-ready recipes only |
 | Payment | ~56,000 | Monthly, amount = plan fee; ~7% of active users haven't paid this month |
 | Subscription | ~8,500 | One plan at a time |
 | Users | 6,000 | ~20% in Illinois |
-| Available | ~8,400 | Each recipe is at ~70% of centers |
 | User_Restriction | ~2,400 | Most users have none |
 | Employee | ~150 | |
-| Excludes | depends on foods | e.g. "beef" is excluded for Vegetarian |
+| Food_Item | 2,219 | Real data: USDA foods, nutrients per 100 g |
+| Excludes | 2,884 | Real data: e.g. beef is excluded for Vegetarian |
 | Distribution_Center, Plan, Dietary_Restriction | 8, 4, 8 | |
 
 Things to know when writing the schema:
@@ -148,7 +167,7 @@ or ignore them and use `CURDATE()` if you only ever want the current month.
 |---|---|
 | Can't reach MySQL at 127.0.0.1:3306. Is the MySQL server running? | Start MySQL (macOS: System Settings → MySQL → Start). |
 | MySQL rejected the user name or password in .env. | Fix `DB_USER` / `DB_PASSWORD` in `.env`. |
-| Database 'mealkit' doesn't exist yet. | Run our CREATE TABLE script, or set `DB_NAME` to the database it created. |
+| Database 'mealkit' doesn't exist yet. | Run `sql/create_database.sql` (step 4), or set `DB_NAME` to the database it created. |
 
 A red box under a query shows MySQL's own message for that query, for example a
 misspelled column name.
